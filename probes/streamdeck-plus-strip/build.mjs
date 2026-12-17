@@ -51,6 +51,7 @@ writeFileSync(
       UUID: "dev.h2k.vibetribe-probe",
       Name: "VibeTribe Strip Probe",
       Category: "VibeTribe Strip Probe",
+      CategoryIcon: "imgs/icon",
       Version: "0.0.1.0",
       Author: "h2k.dev",
       Description: "Throwaway probe for the Stream Deck + touch strip.",
