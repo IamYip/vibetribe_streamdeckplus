@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { basenameAny, SessionStore } from "../src/store";
+import { SessionStore } from "../src/store";
+import { basenameAny } from "../src/title";
 import { ev, file, KEY } from "./helpers";
 
 const REMOTE_KEY = { host: "mac:mbp", sessionId: "m1" };

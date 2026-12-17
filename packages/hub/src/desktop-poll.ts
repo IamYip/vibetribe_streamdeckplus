@@ -3,6 +3,8 @@ import type { Hub } from "./hub";
 
 /** How often Claude Desktop's pins and the focus of sessions waiting to be seen are read again. */
 export const DESKTOP_POLL_MS = 5_000;
+/** How often the title of one Desktop session is read again; a new session is read at once. */
+export const DESKTOP_TITLES_MS = 30_000;
 
 /** Claude Desktop's own state, only ever read; a null port is not read. */
 export interface DesktopPorts {
@@ -10,6 +12,8 @@ export interface DesktopPorts {
   pins: (() => Promise<string[] | null>) | null;
   /** when Claude Desktop last showed each of these sessions (ms since epoch); unknown ids are missing */
   focus: ((desktopIds: readonly string[]) => Promise<ReadonlyMap<string, number>>) | null;
+  /** the title Claude Desktop shows for each of these sessions; ids without one are missing */
+  titles: ((desktopIds: readonly string[]) => Promise<ReadonlyMap<string, string>>) | null;
 }
 
 type DesktopSession = SessionView & { hostSessionId: string };
@@ -17,7 +21,8 @@ type DesktopSession = SessionView & { hostSessionId: string };
 /**
  * Reads Claude Desktop's state now and every DESKTOP_POLL_MS, for as long as `later` schedules. A
  * local session that Desktop showed after its unseen episode began counts as seen, exactly as after
- * a jump from the deck. A failing port is logged and the loop goes on.
+ * a jump from the deck. The titles of live Desktop sessions are read when a session appears and then
+ * every DESKTOP_TITLES_MS. A failing port is logged and the loop goes on.
  */
 export function pollDesktop(o: {
   hub: Hub;
@@ -48,6 +53,22 @@ export function pollDesktop(o: {
     }
     if (seen > 0) log(`seen in Claude Desktop: ${seen}`);
   };
+  /** Desktop id -> when its title was last read */
+  const titleReadAt = new Map<string, number>();
+  const readTitles = async (titles: NonNullable<DesktopPorts["titles"]>): Promise<void> => {
+    const at = now();
+    const live = new Set<string>();
+    for (const s of hub.state(at).sessions) if (s.hostSessionId !== null) live.add(s.hostSessionId);
+    for (const id of titleReadAt.keys()) if (!live.has(id)) titleReadAt.delete(id);
+    const due = [...live].filter((id) => {
+      const last = titleReadAt.get(id);
+      // a clock set back makes every title due once
+      return last === undefined || at - last >= DESKTOP_TITLES_MS || at < last;
+    });
+    if (due.length === 0) return;
+    hub.ingestDesktopTitles(await titles(due));
+    for (const id of due) titleReadAt.set(id, at);
+  };
   const poll = async (): Promise<void> => {
     if (ports.pins) {
       try {
@@ -62,6 +83,13 @@ export function pollDesktop(o: {
         await seeFocused(ports.focus);
       } catch (err) {
         log(`desktop focus failed: ${String(err)}`);
+      }
+    }
+    if (ports.titles) {
+      try {
+        await readTitles(ports.titles);
+      } catch (err) {
+        log(`desktop titles failed: ${String(err)}`);
       }
     }
     o.later(DESKTOP_POLL_MS, () => void poll());

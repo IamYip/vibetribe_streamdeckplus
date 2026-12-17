@@ -5,4 +5,5 @@ export * from "./scheduler";
 export * from "./session";
 export * from "./slots";
 export * from "./store";
+export * from "./title";
 export * from "./types";

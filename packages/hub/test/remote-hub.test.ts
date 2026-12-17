@@ -83,6 +83,7 @@ describe("Hub.ingestRemote", () => {
           hostSessionId: "local_7b1f",
           bridgeSessionId: "session_01Local",
           status: "idle",
+          nameSource: null,
           waitingFor: null,
         },
       ],

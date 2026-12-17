@@ -25,6 +25,7 @@ export function remoteFileInfo(s: RemoteSession): SessionFileInfo {
     cwd: "",
     entrypoint: null,
     name: s.title,
+    nameSource: null,
     hostSessionId: null,
     bridgeSessionId: s.id,
     status: s.status,

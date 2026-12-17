@@ -35,6 +35,7 @@ const session: HostSnapshot["sessions"][number] = {
   hostSessionId: null,
   bridgeSessionId: null,
   status: "idle",
+  nameSource: null,
   waitingFor: null,
 };
 const fakeSource = (scan: SessionSource["scan"]): SessionSource => ({
@@ -706,5 +707,24 @@ describe("startHub with Claude Desktop's focus", () => {
     await vi.advanceTimersByTimeAsync(DESKTOP_POLL_MS);
     expect(asked).toEqual([["local_a"]]);
     expect(r.hub.state(clock).sessions[0]).toMatchObject({ state: "idle", episodeSeen: true });
+  });
+});
+
+describe("startHub with Claude Desktop's titles", () => {
+  it("shows the title Claude Desktop gave a session instead of the derived name", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const r = await start({
+      port: 0,
+      token: "t",
+      sources: [],
+      usage: null,
+      now: () => 1_000_000,
+      titles: async (ids) => new Map(ids.map((id) => [id, "Fix the login"])),
+    });
+    const desktop = { ...info, name: "p-x7", nameSource: "derived", hostSessionId: "local_a" };
+    r.hub.ingestSnapshot(scan(1_000_000, [desktop]));
+    expect(r.hub.state(1_000_000).sessions[0]?.title).toBe("p-x7");
+    await vi.advanceTimersByTimeAsync(DESKTOP_POLL_MS);
+    expect(r.hub.state(1_000_000).sessions[0]?.title).toBe("Fix the login");
   });
 });

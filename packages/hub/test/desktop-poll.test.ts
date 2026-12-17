@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { DESKTOP_POLL_MS, type DesktopPorts, pollDesktop } from "../src/desktop-poll";
+import {
+  DESKTOP_POLL_MS,
+  DESKTOP_TITLES_MS,
+  type DesktopPorts,
+  pollDesktop,
+} from "../src/desktop-poll";
 import { Hub } from "../src/hub";
 import { hook, info, KEY, scan, T } from "./background-fixtures";
 
@@ -14,13 +19,17 @@ function hubWith(name: string, hostSessionId: string | null = ID): Hub {
 }
 
 /** Starts the loop with a fake timer; `next()` runs the next poll. */
-async function poll(hub: Hub, ports: Partial<DesktopPorts>, now = T + 5_000) {
+async function poll(
+  hub: Hub,
+  ports: Partial<DesktopPorts>,
+  now: number | (() => number) = T + 5_000,
+) {
   const lines: string[] = [];
   const timers: { ms: number; fn: () => void }[] = [];
   pollDesktop({
     hub,
-    ports: { pins: null, focus: null, ...ports },
-    now: () => now,
+    ports: { pins: null, focus: null, titles: null, ...ports },
+    now: typeof now === "number" ? () => now : now,
     log: (l) => lines.push(l),
     later: (ms, fn) => timers.push({ ms, fn }),
   });
@@ -122,5 +131,104 @@ describe("pollDesktop with the focus of Claude Desktop's sessions", () => {
     expect(hub.state(T + 5_000).pins).toEqual(["local_b"]);
     expect(hub.state(T + 5_000).sessions[0]?.state).toBe("idle");
     expect(timers.map((t) => t.ms)).toEqual([DESKTOP_POLL_MS, DESKTOP_POLL_MS]);
+  });
+});
+
+describe("pollDesktop with the titles of Claude Desktop's sessions", () => {
+  /** A hub with Desktop sessions s1 (ID) and s2 (ID2) whose names Claude Code derived. */
+  const ID2 = "local_0a1b2c3d-0000-4000-8000-00000000000b";
+  function derived(): Hub {
+    const hub = new Hub();
+    hub.ingestSnapshot(
+      scan(T, [
+        { ...info, name: "p-x7", nameSource: "derived", hostSessionId: ID },
+        { ...info, sessionId: "s2", name: "q-k2", nameSource: "derived", hostSessionId: ID2 },
+        { ...info, sessionId: "s3", name: "cli", nameSource: "derived", hostSessionId: null },
+      ]),
+    );
+    return hub;
+  }
+  const titlesOf = (hub: Hub, at: number) => hub.state(at).sessions.map((s) => s.title);
+
+  it("reads the titles of every Desktop session at once and shows them", async () => {
+    const hub = derived();
+    const asked: (readonly string[])[] = [];
+    let changes = 0;
+    hub.onChange(() => changes++);
+    await poll(hub, {
+      titles: async (ids) => {
+        asked.push(ids);
+        return new Map([[ID, "Fix the login"]]);
+      },
+    });
+    expect(asked).toEqual([[ID, ID2]]);
+    expect(titlesOf(hub, T + 5_000)).toEqual(["Fix the login", "q-k2", "cli"]);
+    expect(changes).toBe(1);
+  });
+
+  it("reads each file again only after 30 s; a new session is read at once", async () => {
+    const hub = derived();
+    let clock = T;
+    const asked: (readonly string[])[] = [];
+    let title = "First";
+    const { next } = await poll(
+      hub,
+      {
+        titles: async (ids) => {
+          asked.push(ids);
+          return new Map(ids.map((id) => [id, title]));
+        },
+      },
+      () => clock,
+    );
+    clock += DESKTOP_POLL_MS;
+    title = "Second";
+    hub.ingestSnapshot(
+      scan(clock, [
+        ...hub.state(clock).sessions.map((s) => ({
+          ...info,
+          sessionId: s.key.sessionId,
+          name: "n",
+          nameSource: "derived",
+          hostSessionId: s.hostSessionId,
+        })),
+        { ...info, sessionId: "s4", nameSource: "derived", hostSessionId: "local_new" },
+      ]),
+    );
+    await next();
+    expect(asked).toEqual([[ID, ID2], ["local_new"]]);
+    clock = T + DESKTOP_TITLES_MS;
+    await next();
+    expect(asked.at(-1)).toEqual([ID, ID2]);
+    expect(titlesOf(hub, clock)).toEqual(["Second", "Second", "n", "Second"]);
+  });
+
+  it("reads no titles without a Desktop session, and a failing read is logged and retried", async () => {
+    const terminal = new Hub();
+    terminal.ingestSnapshot(scan(T, [{ ...info, hostSessionId: null }]));
+    const asked: (readonly string[])[] = [];
+    await poll(terminal, {
+      titles: async (ids) => {
+        asked.push(ids);
+        return new Map();
+      },
+    });
+    expect(asked).toEqual([]);
+
+    let fail = true;
+    const { lines, next } = await poll(derived(), {
+      titles: async (ids) => {
+        asked.push(ids);
+        if (fail) throw new Error("gone");
+        return new Map();
+      },
+    });
+    expect(lines).toEqual(["desktop titles failed: Error: gone"]);
+    fail = false;
+    await next();
+    expect(asked).toEqual([
+      [ID, ID2],
+      [ID, ID2],
+    ]);
   });
 });

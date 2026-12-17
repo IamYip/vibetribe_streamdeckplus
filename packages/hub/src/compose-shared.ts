@@ -6,7 +6,7 @@ import { codeOf, skipped } from "./doctor/check";
 import { checkDesktop } from "./doctor/desktop";
 import { checkPortFile } from "./doctor/hub";
 import { writeFileAtomic } from "./files";
-import { DesktopFocus, desktopSessionRoots } from "./focus/desktop";
+import { DesktopSessionFiles, desktopSessionRoots } from "./focus/desktop";
 import { desktopConfigFiles, readDesktopPins } from "./pins/desktop";
 import { fetchRemoteSessions } from "./remote/api";
 import type { HubConfig } from "./runtime";
@@ -91,11 +91,11 @@ export interface SharedHubParts {
   log: (line: string) => void;
 }
 
-/** What both platforms wire the same way: usage, remote, background file, pins, focus, drift, port file. */
+/** What both platforms wire the same way: usage, remote, background file, pins, focus, titles, drift, port file. */
 export function sharedHubConfig(p: SharedHubParts): HubConfig {
   const cachePath = join(p.dataDir, "usage-cache.json");
   const dirs = p.desktopDirs;
-  const focus = new DesktopFocus(desktopSessionRoots(dirs), nodeDirPort);
+  const desktopFiles = new DesktopSessionFiles(desktopSessionRoots(dirs), nodeDirPort);
   return {
     port: p.port,
     fallbackPorts: FALLBACK_PORTS,
@@ -130,7 +130,8 @@ export function sharedHubConfig(p: SharedHubParts): HubConfig {
     background: backgroundFilePorts(join(p.dataDir, "background.json")),
     // Claude Desktop's own state: only ever read
     pins: () => readDesktopPins(desktopConfigFiles(dirs), (path) => readFile(path, "utf8")),
-    focus: (ids) => focus.focusedAt(ids),
+    focus: (ids) => desktopFiles.focusedAt(ids),
+    titles: (ids) => desktopFiles.titles(ids),
     // the part of `pnpm drift` that needs neither tokens nor WSL
     drift: async (bound) => [
       ...(await checkDesktop({ dirs, home: p.home, fs: nodeDirPort, now: Date.now() })),

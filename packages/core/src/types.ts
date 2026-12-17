@@ -40,6 +40,11 @@ export interface SessionFileInfo {
   cwd: string;
   entrypoint: string | null;
   name: string | null;
+  /**
+   * Who chose `name`: "derived" = Claude Code made it up from the folder; null = the file has no
+   * such field (older Claude Code), which counts as a name the user gave.
+   */
+  nameSource: string | null;
   hostSessionId: string | null;
   bridgeSessionId: string | null;
   status: FileStatus | null;

@@ -52,6 +52,7 @@ export function parseSessionFile(text: string): SessionFile | null {
       cwd: typeof raw.cwd === "string" ? raw.cwd : "",
       entrypoint: str(raw.entrypoint),
       name: str(raw.name),
+      nameSource: str(raw.nameSource),
       hostSessionId: str(raw.hostSessionId),
       bridgeSessionId: str(raw.bridgeSessionId),
       status,

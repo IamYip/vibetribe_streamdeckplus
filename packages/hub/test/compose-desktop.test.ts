@@ -56,7 +56,7 @@ describe("Claude Desktop files", () => {
     expect(await config.pins?.()).toEqual(["local_x"]);
   });
 
-  it("reads the focus from Claude Desktop's session files, in its MSIX package and under %APPDATA%\\Claude", async () => {
+  it("reads focus and titles from Claude Desktop's session files, in its MSIX package and under %APPDATA%\\Claude", async () => {
     const home = temp();
     const env = { APPDATA: join(home, "Roaming"), LOCALAPPDATA: join(home, "Local") };
     const msix = join(
@@ -69,7 +69,8 @@ describe("Claude Desktop files", () => {
     const write = (claude: string, id: string, lastFocusedAt: number) => {
       const dir = join(claude, "Claude", "claude-code-sessions", "ws", "acct");
       mkdirSync(dir, { recursive: true });
-      writeFileSync(join(dir, `${id}.json`), JSON.stringify({ sessionId: id, lastFocusedAt }));
+      const session = { sessionId: id, lastFocusedAt, title: `title of ${id}` };
+      writeFileSync(join(dir, `${id}.json`), JSON.stringify(session));
     };
     write(msix, "local_m", 1_000);
     write(env.APPDATA, "local_c", 2_000);
@@ -86,6 +87,9 @@ describe("Claude Desktop files", () => {
         ["local_c", 2_000],
       ]),
     );
+    expect(await config.titles?.(["local_m", "local_x"])).toEqual(
+      new Map([["local_m", "title of local_m"]]),
+    );
   });
 
   it("checks Claude Desktop's files and the port file for the hourly self-check", async () => {
@@ -96,7 +100,7 @@ describe("Claude Desktop files", () => {
     mkdirSync(account, { recursive: true });
     const prefs = { epitaxyPrefs: { "dframe-local-slice": { pinnedOrder: [] } } };
     writeFileSync(join(data, "claude_desktop_config.json"), JSON.stringify({ preferences: prefs }));
-    const session = { sessionId: "local_a", lastFocusedAt: Date.now() };
+    const session = { sessionId: "local_a", lastFocusedAt: Date.now(), title: "t" };
     writeFileSync(join(account, "local_a.json"), JSON.stringify(session));
     mkdirSync(join(home, ".vibetribe"));
     writeFileSync(join(home, ".vibetribe", "port"), "37710");
@@ -111,6 +115,7 @@ describe("Claude Desktop files", () => {
       "desktop folder: ok",
       "desktop pins: ok",
       "desktop session files: ok",
+      "desktop session titles: ok",
       "port file: ok",
     ]);
     expect((await config.drift?.(31710))?.at(-1)?.outcome).toBe("changed");

@@ -24,8 +24,10 @@ export interface SessionRecord {
   agent: Agent;
   /** opencode: the process that reported it last */
   instance: string | null;
-  /** a title that came with events; a session file's name wins */
+  /** a title that came with events */
   title: string | null;
+  /** Claude Desktop's title, valid only while the session file still has this Desktop id */
+  desktopTitle: { desktopId: string; title: string } | null;
   cwd: string;
   file: SessionFileInfo | null;
   fileLinkedAt: number | null;
@@ -68,6 +70,7 @@ export function newSession(
     agent,
     instance: null,
     title: null,
+    desktopTitle: null,
     cwd,
     file: null,
     fileLinkedAt: null,

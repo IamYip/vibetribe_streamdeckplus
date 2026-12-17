@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { DesktopFocus, parseLastFocusedAt } from "../src/focus/desktop";
+import { DesktopSessionFiles, parseDesktopTitle, parseLastFocusedAt } from "../src/focus/desktop";
 import type { DirPort } from "../src/sessions/sources";
 
 const A = "local_0a1b2c3d-0000-4000-8000-00000000000a";
@@ -48,7 +48,39 @@ describe("parseLastFocusedAt", () => {
   });
 });
 
-describe("DesktopFocus", () => {
+describe("parseDesktopTitle", () => {
+  it("takes the title Claude Desktop shows", () => {
+    expect(parseDesktopTitle(JSON.stringify({ title: "Fix the login", titleSource: "auto" }))).toBe(
+      "Fix the login",
+    );
+  });
+
+  it.each([
+    ["absent", JSON.stringify({ sessionId: "x" })],
+    ["blank", JSON.stringify({ title: "  " })],
+    ["a number", JSON.stringify({ title: 7 })],
+    ["no object", '["t"]'],
+    ["half written", JSON.stringify({ title: "Fix the login" }).slice(0, 12)],
+  ])("knows no title when it is %s", (_name, text) => {
+    expect(parseDesktopTitle(text)).toBeNull();
+  });
+});
+
+describe("DesktopSessionFiles", () => {
+  it("reads the titles of the ids asked for; one without a readable title is missing", async () => {
+    const { fs, calls } = fakeFs(
+      {
+        [root]: ["ws"],
+        [join(root, "ws")]: ["acct"],
+        [account]: [`${A}.json`, `${B}.json`, `${C}.json`],
+      },
+      { [at(A)]: JSON.stringify({ title: "Alpha" }), [at(B)]: "{" },
+    );
+    const files = new DesktopSessionFiles([root], fs);
+    expect(await files.titles([A, B, C])).toEqual(new Map([[A, "Alpha"]]));
+    expect(calls.read).toEqual([at(A), at(B), at(C)]);
+  });
+
   it("reads only the files of the ids asked for and scans the folders only for an unknown id", async () => {
     const { fs, calls } = fakeFs(
       {
@@ -58,7 +90,7 @@ describe("DesktopFocus", () => {
       },
       { [at(A)]: file(1_000), [at(B)]: file(2_000) },
     );
-    const focus = new DesktopFocus([root], fs);
+    const focus = new DesktopSessionFiles([root], fs);
     expect(await focus.focusedAt([A])).toEqual(new Map([[A, 1_000]]));
     expect(calls.read).toEqual([at(A)]);
     const scans = calls.list;
@@ -85,7 +117,7 @@ describe("DesktopFocus", () => {
       },
       { [join(classic, "ws", "acct", `${A}.json`)]: file(1_000) },
     );
-    expect(await new DesktopFocus([root, classic], fs).focusedAt([A])).toEqual(
+    expect(await new DesktopSessionFiles([root, classic], fs).focusedAt([A])).toEqual(
       new Map([[A, 1_000]]),
     );
   });
@@ -100,7 +132,7 @@ describe("DesktopFocus", () => {
       },
       files,
     );
-    const focus = new DesktopFocus([root], fs);
+    const focus = new DesktopSessionFiles([root], fs);
     expect(await focus.focusedAt([A, B])).toEqual(new Map());
     const scans = calls.list;
     files[at(A)] = file(1_000);
@@ -117,6 +149,6 @@ describe("DesktopFocus", () => {
 
   it("knows nothing without any folder and never throws", async () => {
     const { fs } = fakeFs({}, {});
-    expect(await new DesktopFocus([root], fs).focusedAt([A])).toEqual(new Map());
+    expect(await new DesktopSessionFiles([root], fs).focusedAt([A])).toEqual(new Map());
   });
 });

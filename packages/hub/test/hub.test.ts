@@ -39,6 +39,7 @@ const fileInfo = {
   hostSessionId: "local_x",
   bridgeSessionId: null,
   status: "busy" as const,
+  nameSource: null,
   waitingFor: null,
 };
 
