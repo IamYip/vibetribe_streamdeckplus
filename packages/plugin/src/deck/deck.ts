@@ -10,9 +10,8 @@ import {
   waitingInOrder,
 } from "@vibetribe/core";
 import type { DeckMirror, HubState, Platform } from "@vibetribe/hub";
-import { DEFAULT_VARIANT, type KeyFlash, render, type Variant } from "@vibetribe/render";
+import { DEFAULT_VARIANT, type KeyFlash, type Variant } from "@vibetribe/render";
 import { BUNDLED_PROFILE } from "../ids";
-import { svgDataUrl } from "../image";
 import { jumpUrlFor } from "../jump/target";
 import { FLASH_MS, PressFeedback, STATUS_EXPANDED_MS } from "./feedback";
 import { contentSignature, framePriority } from "./frame";
@@ -29,14 +28,21 @@ import {
 } from "./pipeline-slots";
 import type { DeckCommand, PressKind } from "./press";
 import { ShownFrames } from "./shown";
-import { breathingHomes, homeKeyPress, inboxView, limitKeyPress, tileFor } from "./tiles";
+import { imageFor } from "./strips";
+import { breathingHomes, homeKeyPress, inboxView, limitKeyPress } from "./tiles";
 
 /** Elgato guideline: 10 setImage per second for the whole plugin (spec §5). */
 export const DEFAULT_MAX_FRAMES = 10;
 
+/** Where an image goes: a key (`setImage`) or a dial's touch strip segment (`setStrip`). */
+export type ImageKind = "key" | "strip";
+
 export interface DeckOptions {
-  /** Hands one image to one key; true when the surface accepted it. Must not throw (FrameScheduler). */
-  send: (keyId: string, image: string) => boolean;
+  /**
+   * Hands one image to one key or dial; true when the surface accepted it. Must not throw
+   * (FrameScheduler).
+   */
+  send: (keyId: string, image: string, kind: ImageKind) => boolean;
   maxFramesPerSecond?: number;
   timeZone?: string;
   /** One line per key whose tile could not be rendered (once until it renders again). */
@@ -82,8 +88,9 @@ export class Deck {
     this.#max = o.maxFramesPerSecond ?? DEFAULT_MAX_FRAMES;
     this.#motion = new Motion(this.#max);
     this.#scheduler = new FrameScheduler((id, image) => {
+      const kind = this.#keys.get(id)?.controller === "Encoder" ? "strip" : "key";
       // only accepted images count for the mirror and the budget figures
-      if (o.send(id, image)) this.#shown.accepted(id, image, this.#flushAt);
+      if (o.send(id, image, kind)) this.#shown.accepted(id, image, this.#flushAt);
       else this.#shown.refused(id, this.#flushAt);
     }, this.#max);
   }
@@ -167,8 +174,11 @@ export class Deck {
       }
       case "limit5h":
       case "limitWeek":
+      case "limitsDial":
       case "extra": {
-        const cmd = limitKeyPress(key.role, this.#state.limits, kind, now);
+        // the limits dial reloads both windows, as a 5h key does
+        const role = key.role === "limitsDial" ? "limit5h" : key.role;
+        const cmd = limitKeyPress(role, this.#state.limits, kind, now);
         if (cmd) out.push(cmd);
         break;
       }
@@ -340,8 +350,9 @@ export class Deck {
           ? !key.back && homes.length > 0
           : slotIndex >= 0 && animated.has(slotIds[slotIndex] ?? "");
       try {
-        const tile = tileFor(key, slotIndex, state, ctx);
-        const image = svgDataUrl(render(tile, { variant: this.#variant }));
+        const drawn = imageFor(key, slotIndex, state, ctx, this.#variant);
+        if (!drawn) continue;
+        const { tile, image } = drawn;
         const signature = contentSignature(tile);
         const changed = this.#signature.get(key.id) !== signature;
         this.#signature.set(key.id, signature);

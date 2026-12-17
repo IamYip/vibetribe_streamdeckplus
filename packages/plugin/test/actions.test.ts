@@ -1,6 +1,9 @@
 import type {
+  DialDownEvent,
+  DialUpEvent,
   KeyDownEvent,
   KeyUpEvent,
+  TouchTapEvent,
   WillAppearEvent,
   WillDisappearEvent,
 } from "@elgato/streamdeck";
@@ -31,7 +34,9 @@ interface Opts {
   coordinates?: { row: number; column: number };
   multi?: boolean;
   isKey?: boolean;
+  isDial?: boolean;
   deviceType?: number;
+  hold?: boolean;
   settings?: Record<string, unknown>;
 }
 const ev = <T>(o: Opts = {}): T =>
@@ -40,10 +45,11 @@ const ev = <T>(o: Opts = {}): T =>
       id: o.id ?? "k1",
       device: { id: "dev1", type: o.deviceType },
       coordinates: o.coordinates,
-      isKey: () => o.isKey ?? true,
+      isKey: () => o.isKey ?? !o.isDial,
+      isDial: () => o.isDial ?? false,
       isInMultiAction: () => o.multi ?? false,
     },
-    payload: { settings: o.settings ?? {} },
+    payload: { settings: o.settings ?? {}, hold: o.hold ?? false },
   }) as unknown as T;
 
 function setup() {
@@ -146,12 +152,78 @@ describe("VibeTribeAction", () => {
   });
 });
 
+describe("dials", () => {
+  const dialSetup = (role: "limitsDial" | "extra" | "status" = "status") => {
+    const deck = new FakeDeck();
+    let t = 0;
+    const a = new VibeTribeAction(role, deck, () => t);
+    return {
+      deck,
+      a,
+      at: (ms: number) => {
+        t = ms;
+      },
+    };
+  };
+  const coordinates = { row: 0, column: 2 };
+
+  it("a dial appears with its index as column and the Encoder controller", () => {
+    const { a, deck } = dialSetup("extra");
+    a.onWillAppear(ev<WillAppearEvent>({ coordinates, isDial: true }));
+    expect(deck.appeared).toEqual([
+      { id: "k1", role: "extra", device: "dev1", row: 0, column: 2, controller: "Encoder" },
+    ]);
+    a.onWillDisappear(ev<WillDisappearEvent>({ isDial: true }));
+    expect(deck.gone).toEqual(["k1"]);
+  });
+
+  it("the limits dial reports itself as a dial too", () => {
+    const { a, deck } = dialSetup("limitsDial");
+    a.onWillAppear(ev<WillAppearEvent>({ coordinates: { row: 0, column: 1 }, isDial: true }));
+    expect(deck.appeared[0]).toMatchObject({
+      role: "limitsDial",
+      column: 1,
+      controller: "Encoder",
+    });
+    expect(a.manifestId).toBe(ACTION_UUIDS.limitsDial);
+  });
+
+  it("pushing the dial is a press like a key: short, or long from 600 ms", () => {
+    const { a, deck, at } = dialSetup();
+    at(1000);
+    a.onDialDown(ev<DialDownEvent>({ isDial: true }));
+    at(1100);
+    a.onDialUp(ev<DialUpEvent>({ isDial: true }));
+    a.onDialDown(ev<DialDownEvent>({ isDial: true }));
+    at(1800);
+    a.onDialUp(ev<DialUpEvent>({ isDial: true }));
+    expect(deck.presses).toEqual([
+      ["k1", "short"],
+      ["k1", "long"],
+    ]);
+  });
+
+  it("a tap on the strip is a short press, a held touch a long one", () => {
+    const { a, deck } = dialSetup();
+    a.onTouchTap(ev<TouchTapEvent>({ isDial: true }));
+    a.onTouchTap(ev<TouchTapEvent>({ isDial: true, hold: true }));
+    expect(deck.presses).toEqual([
+      ["k1", "short"],
+      ["k1", "long"],
+    ]);
+  });
+
+  it("turning a dial does nothing", () => {
+    expect(dialSetup().a.onDialRotate).toBeUndefined();
+  });
+});
+
 describe("registerActions", () => {
   it("registers one action per role with the manifest ids", () => {
     const registered: VibeTribeAction[] = [];
     registerActions(new FakeDeck(), (a) => registered.push(a as VibeTribeAction));
     expect(registered.map((a) => a.manifestId)).toEqual(KEY_ROLES.map((r) => ACTION_UUIDS[r]));
-    expect(registered).toHaveLength(10);
+    expect(registered).toHaveLength(11);
   });
 
   it("wires each action to its own role", () => {

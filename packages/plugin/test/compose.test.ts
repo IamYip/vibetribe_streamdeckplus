@@ -301,6 +301,7 @@ describe("startVibeTribe", () => {
     app = await startVibeTribe({
       surface: {
         setImage: () => false,
+        setStrip: () => false,
         openUrl: () => {},
         showAlert: () => {},
         switchProfile: () => {},
@@ -346,6 +347,7 @@ describe("startVibeTribe", () => {
     app = await startVibeTribe({
       surface: {
         setImage: () => true,
+        setStrip: () => true,
         openUrl: (u) => {
           urls.push(u);
           if (urls.length === 1) throw new Error("no browser");
@@ -618,6 +620,7 @@ describe("startVibeTribe breathing on the real refresh loop", () => {
     const perKey = new Map<string, number>();
     app = await startVibeTribe({
       surface: {
+        setStrip: () => true,
         setImage: (id) => {
           perKey.set(id, (perKey.get(id) ?? 0) + 1);
           return true;

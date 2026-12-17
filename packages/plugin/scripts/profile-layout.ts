@@ -6,7 +6,7 @@
  */
 import { randomUUID } from "node:crypto";
 import { isObj } from "@vibetribe/protocol";
-import { KEY_ROLES, type KeyRole } from "../src/deck/keys";
+import { KEY_ROLES, KEYPAD_ROLES, type KeyRole } from "../src/deck/keys";
 import { ACTION_UUIDS, PLUGIN_UUID } from "../src/ids";
 
 /** `Device.Model` of a Stream Deck MK.2 in the profile manifest (15 keys, 5 x 3). */
@@ -82,11 +82,11 @@ export function parseLayout(raw: unknown): Layout {
     const keys = isObj(cell) ? Object.keys(cell) : [];
     if (isObj(cell) && keys.length === 1 && typeof cell.keep === "string" && PLACE.test(cell.keep))
       cells[place] = { keep: cell.keep };
-    else if (isObj(cell) && keys.length === 1 && KEY_ROLES.includes(cell.role as KeyRole))
+    else if (isObj(cell) && keys.length === 1 && KEYPAD_ROLES.includes(cell.role as KeyRole))
       cells[place] = { role: cell.role as KeyRole };
     else
       throw new Error(
-        `layout: ${place} must be { "keep": "c,r" } or { "role": one of ${KEY_ROLES.join(", ")} }`,
+        `layout: ${place} must be { "keep": "c,r" } or { "role": one of ${KEYPAD_ROLES.join(", ")} }`,
       );
   }
   return { page1: cells, toPage2: toPage2 as string[] };

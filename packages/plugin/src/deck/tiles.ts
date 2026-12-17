@@ -22,6 +22,7 @@ import {
   homeTile,
   inboxTile,
   type KeyFlash,
+  type LimitTile,
   limitTile,
   type PipelinesTile,
   type PipelineTile,
@@ -227,6 +228,21 @@ export function profileKeyPress(key: KeyPlacement, kind: ProfileKind): DeckComma
     : { type: "switch_profile", ...target, profile };
 }
 
+/** The 5-hour or weekly limit as its key (and the limits strip) shows it. */
+export function limitTileOf(label: "5h" | "Week", state: HubState, ctx: TileContext): LimitTile {
+  const { limits } = state;
+  const five = label === "5h";
+  return limitTile(
+    label,
+    five ? limits.fiveHour : limits.sevenDay,
+    limits.auth,
+    ctx.now,
+    ctx.timeZone,
+    limits.noWindow.includes(five ? "five_hour" : "seven_day"),
+    loginLeft(limits.loginExpiresAt, ctx.now),
+  );
+}
+
 /**
  * The tile one key shows for the given hub state. `slotIndex` is the key's position among the
  * slot keys (ignored for other roles). Pure; the deck decides when to render.
@@ -259,25 +275,9 @@ export function tileFor(
         clockStepS: ctx.clockStepS ?? 1,
       });
     case "limit5h":
-      return limitTile(
-        "5h",
-        limits.fiveHour,
-        limits.auth,
-        ctx.now,
-        ctx.timeZone,
-        limits.noWindow.includes("five_hour"),
-        loginLeft(limits.loginExpiresAt, ctx.now),
-      );
+      return limitTileOf("5h", state, ctx);
     case "limitWeek":
-      return limitTile(
-        "Week",
-        limits.sevenDay,
-        limits.auth,
-        ctx.now,
-        ctx.timeZone,
-        limits.noWindow.includes("seven_day"),
-        loginLeft(limits.loginExpiresAt, ctx.now),
-      );
+      return limitTileOf("Week", state, ctx);
     case "extra":
       return extraTile(limits.extra, limits.auth, ctx.timeZone);
     case "status":
@@ -291,5 +291,8 @@ export function tileFor(
       return pipelineTile(ctx.pipelineUnitOf?.(key.id) ?? null, state, ctx);
     case "credits":
       return { kind: "credits" };
+    case "limitsDial":
+      // a dial only (`stripFor`); never drawn on a key
+      return { kind: "empty" };
   }
 }

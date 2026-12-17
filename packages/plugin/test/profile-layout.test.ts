@@ -158,6 +158,8 @@ describe("parseLayout", () => {
     [{ page1: {}, toPage2: [], extra: 1 }, /unknown field extra/],
     [{ page1: { "5,0": { keep: "0,0" } }, toPage2: [] }, /unknown place 5,0/],
     [{ page1: { "0,0": { role: "extraa" } }, toPage2: [] }, /must be/],
+    // a dial-only action has no place on a key
+    [{ page1: { "0,0": { role: "limitsDial" } }, toPage2: [] }, /must be/],
     [{ page1: { "0,0": { keep: "9,9" } }, toPage2: [] }, /must be/],
     [{ page1: { "0,0": { keep: "0,0", role: "slot" } }, toPage2: [] }, /must be/],
     [{ page1: {}, toPage2: ["0,3"] }, /toPage2/],

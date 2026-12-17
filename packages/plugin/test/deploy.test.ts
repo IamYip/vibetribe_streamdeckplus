@@ -38,6 +38,7 @@ beforeEach(() => {
   write(join(src, "bin", "plugin.js"), "new-plugin");
   write(join(src, "imgs", "a.png"), "new-img");
   write(join(src, "ui", "slot.html"), "new-ui");
+  write(join(src, "layouts", "strip.json"), "new-layout");
   write(join(src, "profiles", "VibeTribe.streamDeckProfile"), "new-profile");
   write(join(src, "manifest.json"), "new-manifest");
   plugins = join(root, "fakec", "appdata", "Elgato", "StreamDeck", "Plugins");
@@ -83,6 +84,7 @@ describe.skipIf(!hasBash)("deploy.sh", () => {
     expect(read(join(dest, "bin", "plugin.js"))).toBe("new-plugin");
     expect(read(join(dest, "imgs", "a.png"))).toBe("new-img");
     expect(read(join(dest, "ui", "slot.html"))).toBe("new-ui");
+    expect(read(join(dest, "layouts", "strip.json"))).toBe("new-layout");
     expect(read(join(dest, "manifest.json"))).toBe("new-manifest");
     expect(out).toContain(RESTART);
     expect(readdirSync(plugins)).toEqual([`${UUID}.sdPlugin`]); // no .new / .old left behind
@@ -271,6 +273,7 @@ exec /bin/mv "$@"
     ["bin/plugin.js", join("bin", "plugin.js")],
     ["imgs", "imgs"],
     ["ui", "ui"],
+    ["layouts", "layouts"],
     ["manifest.json", "manifest.json"],
   ])("refuses when %s is missing in the source", (name, rel) => {
     mkdirSync(plugins, { recursive: true });

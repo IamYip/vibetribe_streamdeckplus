@@ -21,10 +21,15 @@ import { openWebPage, PLATFORM_DASHBOARD_URL, SIGN_IN_HELP_URL, USAGE_SETTINGS_U
  * Port to the deck hardware (spec §3.1 `DeckSurface`); the SDK adapter and the memory surface implement it.
  * `setImage` answers synchronously whether the image was handed over: the SDK only tells us whether
  * the key is visible (its promise resolves on send, not on display), so there is nothing to await.
- * Neither method throws: the adapter logs its failures.
+ * No method throws: the adapter logs its failures.
  */
 export interface DeckSurface {
   setImage(keyId: string, image: string): boolean;
+  /**
+   * The image of a dial's touch strip segment (Stream Deck +, the `canvas` of `layouts/strip.json`);
+   * answers like `setImage`.
+   */
+  setStrip(dialId: string, image: string): boolean;
   openUrl(url: string): void;
   /** The SDK's alert (a triangle) on a key. */
   showAlert(keyId: string): void;
@@ -107,7 +112,8 @@ export async function startVibeTribe(o: VibeTribeOptions): Promise<RunningVibeTr
   const now = o.now ?? Date.now;
   const log = o.log;
   const deck = new Deck({
-    send: (id, image) => o.surface.setImage(id, image),
+    send: (id, image, kind) =>
+      kind === "strip" ? o.surface.setStrip(id, image) : o.surface.setImage(id, image),
     maxFramesPerSecond: o.maxFramesPerSecond,
     timeZone: o.timeZone,
     log,

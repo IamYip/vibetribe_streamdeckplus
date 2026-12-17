@@ -17,7 +17,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 UUID=dev.h2k.vibetribe
 SRC=${VIBETRIBE_DEPLOY_SRC:-$PWD/$UUID.sdPlugin}
-FILES=(bin imgs profiles ui manifest.json)
+FILES=(bin imgs layouts profiles ui manifest.json)
 
 die() {
   echo "deploy: $*" >&2
@@ -28,6 +28,7 @@ die() {
 [ -d "$SRC/imgs" ] || die "$SRC/imgs missing - run: pnpm plugin:build"
 [ -d "$SRC/profiles" ] || die "$SRC/profiles missing - run: pnpm plugin:build"
 [ -d "$SRC/ui" ] || die "$SRC/ui missing"
+[ -d "$SRC/layouts" ] || die "$SRC/layouts missing"
 [ -f "$SRC/manifest.json" ] || die "$SRC/manifest.json missing"
 
 # Stream Deck's plugin folder on Windows, found from WSL through %APPDATA%
@@ -72,7 +73,7 @@ has_files() { [ -n "$(ls -A "$1" 2>/dev/null)" ]; }
 # a leftover $NEW is only ever our own staging; files in a leftover $OLD may be the only copy of
 # the previous version (a restore that failed, or a run killed during the swap)
 if has_files "$OLD"; then
-  die "an earlier deploy left files in $OLD (the previous version): replace bin, imgs, ui and manifest.json in $DEST with those in $OLD, or delete $OLD and deploy again if you want the new build"
+  die "an earlier deploy left files in $OLD (the previous version): replace bin, imgs, layouts, ui and manifest.json in $DEST with those in $OLD, or delete $OLD and deploy again if you want the new build"
 fi
 rm -rf "${NEW:?}" "${OLD:?}"
 # KEEP_OLD=1 while $DEST may be incomplete (from the start of the swap until it or the rollback is done)
@@ -89,7 +90,7 @@ trap cleanup EXIT
 
 # 1. stage a full copy; a failure here leaves the installed version untouched
 mkdir "$NEW"
-cp -r "$SRC/bin" "$SRC/imgs" "$SRC/profiles" "$SRC/ui" "$SRC/manifest.json" "$NEW/" || die "copy failed - the installed plugin was not changed"
+cp -r "$SRC/bin" "$SRC/imgs" "$SRC/layouts" "$SRC/profiles" "$SRC/ui" "$SRC/manifest.json" "$NEW/" || die "copy failed - the installed plugin was not changed"
 
 # 2. swap: old files out, new files in; every step is a rename
 mkdir -p "$DEST"
