@@ -92,7 +92,7 @@ Gewählt: **B**. **[Claude]** **[Gerät, 2026-12-17]** Eine Pixmap im eigenen La
 ## 6. Kachel-Vertrag für den Streifen
 
 - Format 200 × 100 px je Regler, 1 : 1 auf dem Gerät (keine Verkleinerung wie bei den Tasten).
-- **Mindestschrift 14 px [Claude, am Gerät zu bestätigen]:** Eine 18-px-Schrift einer MK.2-Kachel steht auf dem Gerät mit 9 Pixeln bei rund 5 px/mm; der Streifen hat rund 7,4 px/mm. 14 px im Streifen sind damit etwas größer als die kleinste Tastenschrift. Titel 18 px, Zustandswort 16 px.
+- **Mindestschrift 12 px [Nutzer, am Gerät geprüft 2026-12-17]:** 12 px sind am Stream Deck + aus normaler Sitzentfernung gut lesbar. Titel 18 px, Zustandswort 16 px, Detailzeilen 14 px; 12 px nur für Nebensachen (Position `3/7`, `As of`).
 - Sonst wie §12 v1: keine Filter, keine Webfonts, keine externen Ressourcen, aller Text escaped, jeder Zustand dreifach codiert (Farbe, Symbol, Wort).
 - Der Rand: der Streifen hat keine Gehäusekante zwischen den Reglern; ein Rahmen sitzt 2 px innen, damit benachbarte Rahmen nicht verschmelzen.
 - `pnpm tiles:measure` misst die Streifenbilder mit (alle Zustände, lange Titel, große Beträge).
@@ -127,7 +127,7 @@ Der Nutzer prüft am eigenen Gerät; Claude baut und paketiert, installiert wird
 
 1. ~~Eine Pixmap im eigenen Layout zeigt eine SVG-Data-URL 200 × 100 an.~~ Erledigt 2026-12-17: SVG und PNG werden angezeigt. Nebenbei: Ohne `CategoryIcon` im Manifest lehnt die App ein Plugin ab („category icon not defined“), obwohl `streamdeck validate` es durchlässt.
 2. Ein in der App angelegtes und exportiertes Stream-Deck-+-Profil: Modellkennung, `Controllers`-Aufbau für Regler. Nur Struktur, keine Inhalte.
-3. Lesbarkeit: 14 px im Streifen, Kacheln auf den Tasten (Abschneiden, Konturtext).
+3. Lesbarkeit: ~~Mindestschrift im Streifen~~ (erledigt, 12 px), Kacheln auf den Tasten (Abschneiden, Konturtext).
 4. Live-Taste wechselt ins Profil, `Back` zurück.
 5. Drehen ist flüssig (ein Bild pro Schritt, Budget hält), Drücken springt zur richtigen Session.
 

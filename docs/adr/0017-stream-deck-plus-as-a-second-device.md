@@ -20,5 +20,5 @@
 
 ## Consequences
 - `DeckSurface` gets a second kind of image (strip) next to keys.
-- The strip has its own minimum font size (14 px, 1 : 1 on the device) that `tiles:measure` checks.
-- If the Stream Deck app does not show SVG in a pixmap, the strip falls back to PNG rendered with resvg.
+- The strip has its own minimum font size (12 px, 1 : 1 on the device, checked on the owner's Stream Deck +) that `tiles:measure` checks.
+- The Stream Deck app shows SVG data URLs in a pixmap (probe on the device), so no PNG step is needed.
