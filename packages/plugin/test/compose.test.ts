@@ -297,6 +297,30 @@ describe("startVibeTribe", () => {
     );
   });
 
+  it("sends a dial's image to its strip and a key's image to the key", async () => {
+    const surface = new MemorySurface();
+    app = await startVibeTribe({
+      surface,
+      hub: { port: 0, token: "t", sources: [], usage: null },
+      log: () => {},
+      tickMs: 10,
+    });
+    app.keyAppeared(firstKey);
+    app.keyAppeared({
+      id: "dial",
+      role: "status",
+      device: "plus",
+      row: 0,
+      column: 3,
+      controller: "Encoder",
+    });
+    await until(() => app?.deck.pendingCount === 0);
+    expect(surface.strips.has("dial")).toBe(true);
+    expect(surface.images.has("dial")).toBe(false);
+    expect(surface.images.has(firstKey.id)).toBe(true);
+    expect(surface.strips.has(firstKey.id)).toBe(false);
+  });
+
   it("a refusing surface leaves the key without an image and keeps ticking", async () => {
     app = await startVibeTribe({
       surface: {

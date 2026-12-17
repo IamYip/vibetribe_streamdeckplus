@@ -159,7 +159,7 @@
       "Encoder": {
         "layout": "layouts/strip.json",
         "TriggerDescription": {
-          "Push": "Show all sources",
+          "Push": "Show all sources; hold: debug page",
           "Touch": "Show all sources",
           "LongTouch": "Open the debug page"
         }
