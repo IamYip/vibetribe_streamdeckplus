@@ -1,7 +1,6 @@
 import {
   animatedIds,
   BREATH_FPS,
-  FRAME_PRIORITY,
   FrameScheduler,
   InboxCycler,
   type Removal,
@@ -16,6 +15,7 @@ import { jumpUrlFor } from "../jump/target";
 import { FLASH_MS, PressFeedback, STATUS_EXPANDED_MS } from "./feedback";
 import { contentSignature, framePriority } from "./frame";
 import { type KeyPlacement, KeyRegistry } from "./keys";
+import { MARQUEE_MAX_FRAMES, Marquees } from "./marquee";
 import { frameDemand, Motion } from "./motion";
 import {
   isPipelineRole,
@@ -75,6 +75,7 @@ export class Deck {
   /** Per device: the profile the pipelines profile's back key returns to (see `#homePress`). */
   readonly #returnTo = new Map<string, string>();
   readonly #motion: Motion;
+  readonly #marquees: Marquees;
   readonly #variant: Variant;
   readonly #log: (line: string) => void;
   readonly #max: number;
@@ -87,12 +88,14 @@ export class Deck {
     this.#variant = o.variant ?? DEFAULT_VARIANT;
     this.#max = o.maxFramesPerSecond ?? DEFAULT_MAX_FRAMES;
     this.#motion = new Motion(this.#max);
-    this.#scheduler = new FrameScheduler((id, image) => {
+    this.#marquees = new Marquees(this.#variant);
+    const send = (id: string, image: string) => {
       const kind = this.#keys.get(id)?.controller === "Encoder" ? "strip" : "key";
       // only accepted images count for the mirror and the budget figures
       if (o.send(id, image, kind)) this.#shown.accepted(id, image, this.#flushAt);
       else this.#shown.refused(id, this.#flushAt);
-    }, this.#max);
+    };
+    this.#scheduler = new FrameScheduler(send, this.#max, MARQUEE_MAX_FRAMES);
   }
 
   get pendingCount(): number {
@@ -105,6 +108,7 @@ export class Deck {
     this.#scheduler.forget(p.id);
     this.#shown.forget(p.id);
     this.#signature.delete(p.id);
+    this.#marquees.forget(p.id);
     // keys of a page reappear one by one: no promotion before update or tick (the first would lose its session)
     this.#sync(now, false);
     // the new key and the inbox (overflow count) are state changes; other keys follow the tick
@@ -118,6 +122,7 @@ export class Deck {
     this.#signature.delete(id);
     this.#failing.delete(id);
     this.#feedback.forget(id);
+    this.#marquees.forget(id);
     // a waiting session on the hidden key counts as "+N" at once
     this.#render(now);
   }
@@ -350,7 +355,7 @@ export class Deck {
           ? !key.back && homes.length > 0
           : slotIndex >= 0 && animated.has(slotIds[slotIndex] ?? "");
       try {
-        const drawn = imageFor(key, slotIndex, state, ctx, this.#variant);
+        const drawn = imageFor(key, slotIndex, state, ctx, this.#variant, this.#marquees);
         if (!drawn) continue;
         const { tile, image } = drawn;
         const signature = contentSignature(tile);
@@ -360,14 +365,9 @@ export class Deck {
         if (slotIndex >= 0) this.#shown.queue(key.id, slotIds[slotIndex] ?? null, image);
         else if (key.role === "pipeline")
           this.#shown.queue(key.id, shownUnit(pipelineUnitOf(key.id), state, now), image);
-        // a pipeline key's new content (its first image, GitLab coming on, a new unit) skips the
-        // pipeline cap: while Claude's keys breathe the key would otherwise stay blank or stale.
-        // It still goes after Claude's state and breath frames; only pipeline breath steps are capped.
-        const priority =
-          changed && isPipelineRole(key.role)
-            ? FRAME_PRIORITY.clock
-            : framePriority(tile, changed, breathes, isPipelineRole(key.role));
-        this.#scheduler.submit(key.id, image, priority);
+        const scrollOnly = this.#marquees.scrollOnly(key.id);
+        const facts = { changed, breathes, pipeline: isPipelineRole(key.role), scrollOnly };
+        this.#scheduler.submit(key.id, image, framePriority(tile, facts));
       } catch (err) {
         if (!this.#failing.has(key.id)) {
           this.#failing.add(key.id);

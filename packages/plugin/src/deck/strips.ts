@@ -9,6 +9,7 @@ import {
 } from "@vibetribe/render";
 import { svgDataUrl } from "../image";
 import type { KeyPlacement } from "./keys";
+import type { Marquees } from "./marquee";
 import { statusTile } from "./status";
 import { limitTileOf, type TileContext, tileFor } from "./tiles";
 
@@ -35,7 +36,8 @@ export function stripFor(key: KeyPlacement, state: HubState, ctx: TileContext): 
 
 /**
  * The model and data URL one key or dial shows: a dial (`controller` "Encoder") its touch strip
- * segment, a key its tile. Null for a dial whose role has no strip.
+ * segment, a key its tile, with its title's step when `marquees` has it scroll. Null for a dial
+ * whose role has no strip.
  */
 export function imageFor(
   key: KeyPlacement,
@@ -43,11 +45,13 @@ export function imageFor(
   state: HubState,
   ctx: TileContext,
   variant: Variant,
+  marquees?: Marquees,
 ): { tile: Tile | StripTile; image: string } | null {
   if (key.controller === "Encoder") {
     const strip = stripFor(key, state, ctx);
     return strip && { tile: strip, image: svgDataUrl(renderStrip(strip)) };
   }
-  const tile = tileFor(key, slotIndex, state, ctx);
+  const model = tileFor(key, slotIndex, state, ctx);
+  const tile = marquees ? marquees.apply(key, model, ctx.now) : model;
   return { tile, image: svgDataUrl(render(tile, { variant })) };
 }

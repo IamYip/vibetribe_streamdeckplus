@@ -18,6 +18,7 @@ export function contentSignature(tile: Tile | StripTile): string {
     delete copy.wait;
     delete copy.level;
     delete copy.tick;
+    delete copy.marquee;
   } else if (tile.kind === "inbox") {
     if (tile.top) copy.top = { ...tile.top, wait: null };
   } else if (tile.kind === "limit") {
@@ -40,21 +41,29 @@ export function contentSignature(tile: Tile | StripTile): string {
   return JSON.stringify(copy);
 }
 
+/** What the Deck knows about one key's new frame. */
+export interface FrameFacts {
+  /** the content signature changed */
+  changed: boolean;
+  breathes: boolean;
+  /** a GitLab key (`pipelines` or `pipeline`) */
+  pipeline: boolean;
+  /** the frame differs from the key's previous one only by its title's marquee step */
+  scrollOnly: boolean;
+}
+
 /**
  * A changed content signature is a state frame. Otherwise the frame is a breath step of a
- * breathing key, a working-dot step, or a clock: none of them may eat the breathing headroom.
- * Every frame of a pipeline key (`pipeline`), breath and state change alike, goes last; the Deck
- * sends a pipeline key's new content as a clock frame so a busy deck never leaves it blank.
+ * breathing key, a marquee step, a working-dot step, or a clock: none of them may eat the
+ * breathing headroom. Every frame of a pipeline key goes last (`pipeline`), except its new content
+ * (its first image, GitLab coming on, a new unit): that goes as a clock frame, past the pipeline
+ * cap but after Claude's state and breath frames, so a busy deck never leaves it blank or stale.
  */
-export function framePriority(
-  tile: Tile | StripTile,
-  changed: boolean,
-  breathes: boolean,
-  pipeline = false,
-): FramePriority {
-  if (pipeline) return FRAME_PRIORITY.pipeline;
-  if (changed) return FRAME_PRIORITY.state;
-  if (breathes) return FRAME_PRIORITY.breathe;
+export function framePriority(tile: Tile | StripTile, f: FrameFacts): FramePriority {
+  if (f.pipeline) return f.changed ? FRAME_PRIORITY.clock : FRAME_PRIORITY.pipeline;
+  if (f.changed) return FRAME_PRIORITY.state;
+  if (f.breathes) return FRAME_PRIORITY.breathe;
+  if (f.scrollOnly) return FRAME_PRIORITY.marquee;
   return tile.kind === "slot" && tile.state === "working"
     ? FRAME_PRIORITY.working
     : FRAME_PRIORITY.clock;
