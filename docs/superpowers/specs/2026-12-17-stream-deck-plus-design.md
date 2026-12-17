@@ -40,7 +40,7 @@ Der Nutzer kann nur am Stream Deck + prüfen, nicht am MK.2 oder an anderen Ger�
 | **B** | **Eigenes Layout mit einer Pixmap über die ganze Fläche (200 × 100), Bild als SVG aus `render`** | **gleiche Bildsprache und gleicher Weg wie die Tasten (SVG-Data-URL, Scheduler, Snapshots); `tiles:measure` gilt auch hier** |
 | C | Tasten-Kacheln unverändert in den Streifen skalieren | 144 × 144 passt nicht in 200 × 100 |
 
-Gewählt: **B**. **[Claude]** Ob eine SVG-Data-URL in einer Pixmap angezeigt wird, prüft §10 als Erstes; sonst rendert `render` für den Streifen PNG (wie die Marketplace-Skripte mit resvg).
+Gewählt: **B**. **[Claude]** **[Gerät, 2026-12-17]** Eine Pixmap im eigenen Layout zeigt SVG-Data-URLs (base64 und URL-kodiert) und PNG am Stream Deck + an (Probe `probes/streamdeck-plus-strip`).
 
 ## 4. Was der Nutzer sieht
 
@@ -125,7 +125,7 @@ Jeder Schritt mit eigenen Tests, `pnpm check` grün, ein PR pro Schritt.
 
 Der Nutzer prüft am eigenen Gerät; Claude baut und paketiert, installiert wird nur mit Zustimmung (AGENTS.md).
 
-1. Eine Pixmap im eigenen Layout zeigt eine SVG-Data-URL 200 × 100 scharf an (sonst PNG).
+1. ~~Eine Pixmap im eigenen Layout zeigt eine SVG-Data-URL 200 × 100 an.~~ Erledigt 2026-12-17: SVG und PNG werden angezeigt. Nebenbei: Ohne `CategoryIcon` im Manifest lehnt die App ein Plugin ab („category icon not defined“), obwohl `streamdeck validate` es durchlässt.
 2. Ein in der App angelegtes und exportiertes Stream-Deck-+-Profil: Modellkennung, `Controllers`-Aufbau für Regler. Nur Struktur, keine Inhalte.
 3. Lesbarkeit: 14 px im Streifen, Kacheln auf den Tasten (Abschneiden, Konturtext).
 4. Live-Taste wechselt ins Profil, `Back` zurück.
