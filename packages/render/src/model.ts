@@ -40,6 +40,11 @@ export interface SlotTile {
   tick?: number;
   /** Press feedback in the footer ("Open…" / "No link"); absent = none. */
   flash?: KeyFlash;
+  /**
+   * Stream Deck + only: step of the scrolling title (`marqueeSteps`). A title that does not fit
+   * then runs as one line from this step; absent: up to two wrapped lines.
+   */
+  marquee?: number;
 }
 
 export interface EmptyTile {

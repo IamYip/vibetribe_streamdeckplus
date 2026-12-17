@@ -1,7 +1,8 @@
 import { isWaitingState } from "@vibetribe/core";
 import { glyph } from "./glyphs";
 import { clampNum, clockParts, detailLabel, FLASH_TEXT, isInactiveNote } from "./labels";
-import { cleanTitle, fit, textWidth, wrap } from "./metrics";
+import { slotTitle, type TitleBox } from "./marquee";
+import { fit, textWidth } from "./metrics";
 import type {
   ExtraTile,
   InboxTile,
@@ -39,6 +40,7 @@ import { C, HEALTH, S, STATES, STROKE, TINT } from "./theme";
  * Handoff v2: title 22 px (→ 20 → 18), state word 20 px (→ 18), regular texts with `stroke-text`.
  */
 const CALM = { m: 14, max: 130, w: 116, title: 22, titleStep: 20, word: 20 } as const;
+export const SLOT_TITLE: TitleBox = { width: CALM.w, sizes: [CALM.title, CALM.titleStep, S.min] };
 
 function text(
   id: string,
@@ -112,7 +114,7 @@ export function slot(m: SlotTile): string {
   out += text("vt-state-word", 42, 34, fit(word, wordRoom, ws, 700), ws, 700, col);
 
   /* title: 22 px, 2 lines */
-  const tw = wrap(cleanTitle(m.title), CALM.w, [CALM.title, CALM.titleStep, S.min], 400);
+  const tw = slotTitle(m, SLOT_TITLE);
   const titleCol = offline ? C.muted : C.ink;
   out += text("vt-title-1", CALM.m, 72, tw.lines[0] ?? "", tw.size, 400, titleCol);
   const line2 = tw.lines[1];
