@@ -44,7 +44,7 @@ export function text(
   return `<text id="${id}" x="${n(x)}" y="${n(y)}" font-family="${FONT}" font-size="${size}" font-weight="${weight}" fill="${fill}"${a}${st}>${escapeXml(s)}</text>`;
 }
 
-/** The 144 x 144 document with the full-bleed ground (no corner radius). */
-export function svgDoc(body: string): string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144"><rect id="vt-ground" x="0" y="0" width="144" height="144" fill="${C.ground}"/>${body}</svg>`;
+/** The document with the full-bleed ground (no corner radius): a 144 x 144 key unless sized. */
+export function svgDoc(body: string, width = 144, height = 144): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect id="vt-ground" x="0" y="0" width="${width}" height="${height}" fill="${C.ground}"/>${body}</svg>`;
 }

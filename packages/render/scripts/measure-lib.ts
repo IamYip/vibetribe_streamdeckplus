@@ -1,12 +1,32 @@
 import type { Box } from "../src/png";
+import { STRIP_MIN_FONT, STRIP_SAFE } from "../src/strip";
 import { S, SAFE } from "../src/theme";
 
 /**
  * Layout check of a rendered tile, ported from the handoff's tools/review.mjs and build.mjs:
- * every text and symbol inside the safe area (SAFE), no text below the minimum size (S.min), no
- * two elements overlapping. Boxes come from resvg (`boxOf`), so results depend on the installed
+ * every text and symbol inside the safe area, no text below the minimum size, no two elements
+ * overlapping. Keys use SAFE and S.min (`KEY_RULES`), touch strips their own (`STRIP_RULES`). Boxes come from resvg (`boxOf`), so results depend on the installed
  * DejaVu Sans.
  */
+
+export interface LayoutRules {
+  safe: { minX: number; maxX: number; minY: number; maxY: number };
+  minSize: number;
+}
+
+export const KEY_RULES: LayoutRules = {
+  safe: { minX: SAFE.min, maxX: SAFE.max, minY: SAFE.min, maxY: SAFE.max },
+  minSize: S.min,
+};
+
+export const STRIP_RULES: LayoutRules = { safe: STRIP_SAFE, minSize: STRIP_MIN_FONT };
+
+/** "[10, 134]" for a square area, "x [10, 190] y [10, 90]" otherwise. */
+function areaName({ minX, maxX, minY, maxY }: LayoutRules["safe"]): string {
+  return minX === minY && maxX === maxY
+    ? `[${minX}, ${maxX}]`
+    : `x [${minX}, ${maxX}] y [${minY}, ${maxY}]`;
+}
 
 /** Half a pixel on the safe area: anti-aliasing (the handoff measured the same way). */
 const TOLERANCE = 0.5;
@@ -64,17 +84,21 @@ export function place(svg: string, measure: (fragment: string) => Box | null): P
 const f = (v: number): string => v.toFixed(1);
 
 /** Human-readable findings; empty when the tile is fine. */
-export function layoutIssues(elements: PlacedElement[]): string[] {
+export function layoutIssues(elements: PlacedElement[], rules = KEY_RULES): string[] {
   const issues: string[] = [];
+  const { safe, minSize } = rules;
   for (const e of elements) {
     const { x, y, width, height } = e.box;
-    const lo = SAFE.min - TOLERANCE;
-    const hi = SAFE.max + TOLERANCE;
-    if (x < lo || y < lo || x + width > hi || y + height > hi)
+    if (
+      x < safe.minX - TOLERANCE ||
+      y < safe.minY - TOLERANCE ||
+      x + width > safe.maxX + TOLERANCE ||
+      y + height > safe.maxY + TOLERANCE
+    )
       issues.push(
-        `${e.id} outside [${SAFE.min}, ${SAFE.max}]: x=${f(x)} y=${f(y)} r=${f(x + width)} b=${f(y + height)}`,
+        `${e.id} outside ${areaName(safe)}: x=${f(x)} y=${f(y)} r=${f(x + width)} b=${f(y + height)}`,
       );
-    if (e.size !== null && e.size < S.min) issues.push(`${e.id} below ${S.min} px`);
+    if (e.size !== null && e.size < minSize) issues.push(`${e.id} below ${minSize} px`);
   }
   for (let i = 0; i < elements.length; i++)
     for (let j = i + 1; j < elements.length; j++) {

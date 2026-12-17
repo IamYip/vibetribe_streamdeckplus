@@ -225,16 +225,24 @@ export type FrameKind = keyof typeof FRAME_OUTER_RADIUS;
 
 /**
  * `vt-frame`: thick (accent, breathing opacity; stroke width per variant), thin (accent) or dashed
- * (offline).
+ * (offline). A key is 144 x 144; a touch strip segment passes its own size.
  */
-export function frame(kind: FrameKind, color: string, thickWidth: number, level = 1): string {
+export function frame(
+  kind: FrameKind,
+  color: string,
+  thickWidth: number,
+  level = 1,
+  width = 144,
+  height = 144,
+): string {
   const strokeWidth =
     kind === "thick" ? thickWidth : kind === "thin" ? STROKE.frameThin : STROKE.frameDash;
   const half = strokeWidth / 2;
   const xy = n(FRAME_INSET + half);
-  const size = n(144 - 2 * (FRAME_INSET + half));
+  const w = n(width - 2 * (FRAME_INSET + half));
+  const h = n(height - 2 * (FRAME_INSET + half));
   const rx = n(FRAME_OUTER_RADIUS[kind] - half);
-  const rect = `<rect id="vt-frame" x="${xy}" y="${xy}" width="${size}" height="${size}" rx="${rx}" fill="none" stroke="${color}" stroke-width="${strokeWidth}"`;
+  const rect = `<rect id="vt-frame" x="${xy}" y="${xy}" width="${w}" height="${h}" rx="${rx}" fill="none" stroke="${color}" stroke-width="${strokeWidth}"`;
   if (kind === "thick") return `${rect} stroke-opacity="${n(level)}"/>`;
   if (kind === "thin") return `${rect}/>`;
   return `${rect} stroke-dasharray="6 6"/>`;

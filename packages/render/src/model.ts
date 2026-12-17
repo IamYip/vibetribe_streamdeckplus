@@ -201,6 +201,19 @@ export type Tile =
   | PipelinesTile
   | PipelineTile;
 
+/** The limits dial's touch strip: both windows, the 5-hour window on top. */
+export interface LimitsStrip {
+  kind: "limits";
+  fiveHour: LimitTile;
+  week: LimitTile;
+}
+
+/**
+ * What one 200 x 100 touch strip segment above a dial shows: the limits pair, or the model of the
+ * extra or status key.
+ */
+export type StripTile = LimitsStrip | ExtraTile | StatusTile;
+
 /** comfortable (default): fewer elements, larger type; compact: every mandatory content of the brief. */
 export type Variant = "comfortable" | "compact";
 
