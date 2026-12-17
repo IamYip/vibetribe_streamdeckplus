@@ -6,14 +6,21 @@ import { fileURLToPath } from "node:url";
 import { crc32, inflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { bundledProfileEntries, writeBundledProfile, zip } from "../scripts/bundled-profile";
-import { checkPage, checkProfile, describePage, MK2_MODEL } from "../scripts/profile-layout";
+import {
+  checkPage,
+  checkProfile,
+  describePage,
+  MK2_MODEL,
+  PLUS_MODEL,
+} from "../scripts/profile-layout";
 import { KEY_ROLES } from "../src/deck/keys";
 import {
   ACTION_UUIDS,
   BUNDLED_PROFILE,
-  BUNDLED_PROFILE_DEVICE_TYPE,
+  DEVICE_TYPE,
   PIPELINES_PROFILE,
   PLUGIN_UUID,
+  PLUS_PROFILE,
 } from "../src/ids";
 import { NAMES } from "./profile-fixture";
 
@@ -204,12 +211,87 @@ describe("pipelines profile", () => {
       expect(written).toEqual([
         join(dir, `${BUNDLED_PROFILE}.streamDeckProfile`),
         join(dir, "profiles", "VibeTribe Pipelines.streamDeckProfile"),
+        join(dir, "profiles", "VibeTribe Plus.streamDeckProfile"),
       ]);
       const back = unzip(readFileSync(written[1] ?? ""));
       expect([...back.keys()]).toEqual(pEntries.map((e) => e.name));
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe("Stream Deck + profile", () => {
+  const plus = bundledProfileEntries(MANIFEST, PLUS_PROFILE);
+  const plusJson = (name: string): unknown => {
+    const e = plus.find((x) => x.name === name);
+    if (!e) throw new Error(`no ${name}`);
+    return JSON.parse(e.data?.toString("utf8") ?? "");
+  };
+  const plusManifest =
+    plus.find((e) => /^Profiles\/[^/]+\.sdProfile\/manifest\.json$/.test(e.name))?.name ?? "";
+  const plusRoot = plusManifest.replace("/manifest.json", "");
+  const plusProfile = plusJson(plusManifest) as {
+    Name: string;
+    Device: { Model: string };
+    Pages: { Default: string; Pages: string[] };
+  };
+  type Controller = {
+    Type: string;
+    Actions: Record<
+      string,
+      { UUID: string; Name: string; Settings: unknown; ActionID: string }
+    > | null;
+  };
+  const plusPage = (id: string) =>
+    plusJson(`${plusRoot}/Profiles/${id.toUpperCase()}/manifest.json`) as {
+      Controllers: Controller[];
+    };
+  const plusContent = plusPage(plusProfile.Pages.Pages[0] ?? "");
+
+  it("is made for the Stream Deck + and named after the entry", () => {
+    expect(plusJson("package.json")).toMatchObject({
+      DeviceModel: PLUS_MODEL,
+      RequiredPlugins: [PLUGIN_UUID],
+    });
+    expect(plusProfile.Device.Model).toBe(PLUS_MODEL);
+    expect(plusProfile.Name).toBe("VibeTribe Plus");
+    expect(plusProfile.Pages.Pages).toHaveLength(1);
+  });
+
+  it("every page has a keypad and a dial controller; the default page is empty", () => {
+    expect(plusPage(plusProfile.Pages.Default).Controllers).toEqual([
+      { Actions: null, Type: "Keypad" },
+      { Actions: null, Type: "Encoder" },
+    ]);
+    expect(plusContent.Controllers.map((c) => c.Type)).toEqual(["Keypad", "Encoder"]);
+  });
+
+  it("the eight keys: back top left, inbox, six slots", () => {
+    const keys = plusContent.Controllers[0]?.Actions ?? {};
+    const lines = Object.entries(keys).map(([place, e]) => `${place}  ${e.UUID}`);
+    expect(lines).toEqual([
+      `0,0  ${ACTION_UUIDS.home}`,
+      `1,0  ${ACTION_UUIDS.inbox}`,
+      `2,0  ${ACTION_UUIDS.slot}`,
+      `3,0  ${ACTION_UUIDS.slot}`,
+      `0,1  ${ACTION_UUIDS.slot}`,
+      `1,1  ${ACTION_UUIDS.slot}`,
+      `2,1  ${ACTION_UUIDS.slot}`,
+      `3,1  ${ACTION_UUIDS.slot}`,
+    ]);
+    expect(keys["0,0"]?.Settings).toEqual({ back: true });
+  });
+
+  it("shares no profile, page or key id with the MK.2 profiles", () => {
+    const others = [...entries, ...bundledProfileEntries(MANIFEST, PIPELINES_PROFILE)];
+    const names = new Set(others.map((e) => e.name));
+    for (const e of plus)
+      if (e.name.endsWith("/manifest.json")) expect(names.has(e.name)).toBe(false);
+    const ids = Object.values(plusContent.Controllers[0]?.Actions ?? {}).map((e) => e.ActionID);
+    const mk2 = Object.values(content.Controllers[0]?.Actions ?? {}).map((e) => e.ActionID);
+    expect(ids.filter((i) => mk2.includes(i ?? ""))).toEqual([]);
+    expect(new Set(ids).size).toBe(8);
   });
 });
 
@@ -220,15 +302,12 @@ describe("bundled profile entry", () => {
   };
 
   it("names the files the build writes, for the device the code checks; installs and switches only on a press", () => {
-    const flags = {
-      DeviceType: BUNDLED_PROFILE_DEVICE_TYPE,
-      Readonly: false,
-      DontAutoSwitchWhenInstalled: true,
-      AutoInstall: false,
-    };
+    const flags = { Readonly: false, DontAutoSwitchWhenInstalled: true, AutoInstall: false };
+    const mk2 = { DeviceType: DEVICE_TYPE.streamDeck, ...flags };
     expect(manifest.Profiles).toEqual([
-      { Name: BUNDLED_PROFILE, ...flags },
-      { Name: PIPELINES_PROFILE, ...flags },
+      { Name: BUNDLED_PROFILE, ...mk2 },
+      { Name: PIPELINES_PROFILE, ...mk2 },
+      { Name: PLUS_PROFILE, DeviceType: DEVICE_TYPE.streamDeckPlus, ...flags },
     ]);
   });
 
@@ -241,7 +320,7 @@ describe("bundled profile entry", () => {
       Tooltip: "GitLab pipelines at a glance",
     });
     expect(actions.find((a) => a.UUID === ACTION_UUIDS.pipeline)?.Name).toBe("Pipeline");
-    expect(manifest.Profiles).toHaveLength(2);
+    expect(manifest.Profiles).toHaveLength(3);
     expect(PIPELINES_PROFILE).toBe("profiles/VibeTribe Pipelines");
   });
 

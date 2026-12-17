@@ -12,6 +12,9 @@ import { ACTION_UUIDS, PLUGIN_UUID } from "../src/ids";
 /** `Device.Model` of a Stream Deck MK.2 in the profile manifest (15 keys, 5 x 3). */
 export const MK2_MODEL = "20GBL9901";
 
+/** `Device.Model` of a Stream Deck + in the profile manifest (8 keys, 4 x 2, and 4 dials). */
+export const PLUS_MODEL = "20GBD9901";
+
 export interface ActionState {
   /** relative to the page folder: "Images/<file>" */
   Image?: string;

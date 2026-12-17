@@ -1,6 +1,5 @@
 import { BREATH_FPS, type FrameDemand } from "@vibetribe/core";
 import type { HubState, UnitView } from "@vibetribe/hub";
-import { PIPELINES_PROFILE } from "../ids";
 import type { KeyPlacement, KeyRegistry, KeyRole } from "./keys";
 import type { DeckCommand, PressKind } from "./press";
 import { pipelinesBlocked, profileKeyPress } from "./tiles";
@@ -126,8 +125,7 @@ export function pipelineKeyPress(
   shown: string | null,
   now: number,
 ): DeckCommand | null {
-  if (key.role === "pipelines")
-    return kind === "short" ? profileKeyPress(key, PIPELINES_PROFILE) : null;
+  if (key.role === "pipelines") return kind === "short" ? profileKeyPress(key, "pipelines") : null;
   if (key.role !== "pipeline" || shown === null || pipelinesBlocked(state, now)) return null;
   if (!state.gitlab?.units.some((u) => u.id === shown)) return null;
   return kind === "short"

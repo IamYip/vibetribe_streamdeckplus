@@ -43,6 +43,13 @@
       "Readonly": false,
       "DontAutoSwitchWhenInstalled": true,
       "AutoInstall": false
+    },
+    {
+      "Name": "profiles/VibeTribe Plus",
+      "DeviceType": 7,
+      "Readonly": false,
+      "DontAutoSwitchWhenInstalled": true,
+      "AutoInstall": false
     }
   ],
   "Actions": [
