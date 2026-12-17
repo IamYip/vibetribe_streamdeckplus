@@ -41,6 +41,8 @@ const bg = { count: 3, kinds: { shell: 2, agent: 1, monitor: 0, other: 0 }, stal
 const still = { now: NOW, animated: false };
 const calmDeck = { now: NOW, animated: new Set<string>() };
 const base = sessionView;
+/** A title two lines would cut with "…": the Stream Deck + scrolls it instead. */
+const MARQUEE_TITLE = "Local session for the northwind billing project";
 const HOME_MIX: SessionView[] = (
   ["needs_permission", "error", "done_unseen", "working", "idle", "no_signal", "idle"] as const
 ).map((state, i) => ({ ...base, id: `g${i}`, state }));
@@ -233,6 +235,33 @@ export const CORE_SAMPLES: [string, Tile][] = [
     ),
   ],
   ["core-slot-japanese", slotTile({ ...base, title: "日本語のプロジェクト" }, still)],
+  ...[0, 9, 44].flatMap((marquee): [string, Tile][] => [
+    [
+      `core-slot-marquee-${marquee}`,
+      {
+        ...slotTile(
+          { ...base, state: "working", detail: "Bash", title: MARQUEE_TITLE },
+          { ...still, tick: 1 },
+        ),
+        marquee,
+      },
+    ],
+    [
+      `core-slot-marquee-waiting-${marquee}`,
+      {
+        ...slotTile(
+          {
+            ...base,
+            state: "needs_permission",
+            title: MARQUEE_TITLE,
+            episodeSince: NOW - 59 * 60_000,
+          },
+          still,
+        ),
+        marquee,
+      },
+    ],
+  ]),
   [
     "core-inbox",
     inboxTile(

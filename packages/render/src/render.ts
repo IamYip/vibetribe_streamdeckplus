@@ -1,6 +1,7 @@
 import * as comfortable from "./comfortable";
 import * as compact from "./compact";
 import { back, credits, home } from "./home";
+import { MARQUEE_GAP, stepsIn } from "./marquee";
 import type { RenderOptions, Tile, Variant } from "./model";
 import { pipelines } from "./pipelines";
 import { empty } from "./shared";
@@ -9,6 +10,15 @@ import { STROKE } from "./theme";
 export const DEFAULT_VARIANT: Variant = "comfortable";
 
 const RENDERERS = { comfortable, compact } as const;
+
+export { MARQUEE_GAP };
+
+/**
+ * Steps of one loop of a scrolling slot title in this variant (`SlotTile.marquee`); 0 when the
+ * title fits without "…" and never scrolls.
+ */
+export const marqueeSteps = (title: string, variant: Variant = DEFAULT_VARIANT): number =>
+  stepsIn(title, RENDERERS[variant].SLOT_TITLE);
 
 /**
  * One tile as a complete 144 x 144 SVG string, like `VibeTribe.render(model, { variant })` of the

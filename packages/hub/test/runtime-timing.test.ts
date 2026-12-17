@@ -32,6 +32,7 @@ const file = (
   cwd: "C:/p",
   entrypoint: "claude-desktop",
   name: "Test",
+  nameSource: null,
   hostSessionId: null,
   bridgeSessionId: null,
   status,

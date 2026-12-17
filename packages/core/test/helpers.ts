@@ -20,6 +20,7 @@ export function file(over: Partial<SessionFileInfo> = {}): SessionFileInfo {
     cwd: "/home/h2k/dev/projects/atlas",
     entrypoint: "cli",
     name: null,
+    nameSource: null,
     hostSessionId: null,
     bridgeSessionId: null,
     status: "idle",

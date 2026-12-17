@@ -12,7 +12,7 @@ Short MADR format: context, decision, alternatives, consequences. One file per d
 | [0006](0006-remote-sessions-via-session-list.md) | Remote sessions via the account's session list, `HostKind` `remote` | accepted, partly superseded by 0007 |
 | [0007](0007-port-file-and-fallback-ports.md) | Fallback ports and a port file for the hub, no handler check at start | accepted |
 | [0008](0008-pins-from-claude-desktop.md) | Pinned sessions from Claude Desktop's internal state | accepted, extended by 0009 |
-| [0009](0009-seen-from-claude-desktop.md) | "Seen" from Claude Desktop's session files | accepted |
+| [0009](0009-seen-from-claude-desktop.md) | "Seen" from Claude Desktop's session files | accepted, extended by 0018 |
 | [0010](0010-drift-checks-and-live-test.md) | Drift checks and a live test on Haiku | accepted |
 | [0011](0011-setup-from-the-plugin.md) | Setup from the plugin, a Node copy as hook runtime, WSL by click | accepted |
 | [0012](0012-looked-at-remote-questions.md) | Remote questions that were looked at become calm until the session has news | accepted |
@@ -21,3 +21,5 @@ Short MADR format: context, decision, alternatives, consequences. One file per d
 | [0015](0015-opencode-sessions-via-a-plugin.md) | opencode sessions through a plugin inside opencode | accepted, partly superseded by 0016 |
 | [0016](0016-agent-as-a-box-around-the-origin.md) | opencode sessions show their origin in a box | accepted |
 | [0017](0017-stream-deck-plus-as-a-second-device.md) | Stream Deck + as a second device, touch strip drawn by `render` | proposed |
+| [0018](0018-titles-from-claude-desktop.md) | Session titles from Claude Desktop's session files | accepted |
+| [0019](0019-scrolling-titles-on-stream-deck-plus.md) | Scrolling titles on Stream Deck + slot keys, with their own image allowance | accepted |

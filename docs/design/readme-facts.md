@@ -126,8 +126,8 @@ Wirken nur nach vollständigem Neustart der Stream-Deck-App (unter Windows z. B.
 - Statusline-JSON: nur die Limit-Werte (5h/7d: Prozent, Reset).
 - Session-Dateien (`~/.claude/sessions/<pid>.json`): Status, Wartegrund, Titel, Remote-Control-Id; nur Dateien lebender Prozesse.
 - `claude_desktop_config.json` von Claude Desktop: nur die Liste der angepinnten Code-Sessions, alle 5 s, nur lesend.
-- Session-Dateien von Claude Desktop (`claude-code-sessions\…\local_<uuid>.json`): liest die Dateien wartender Sessions und verwendet daraus nur `lastFocusedAt`; alle 5 s, nur lesend. Die Suche nach diesen Dateien sieht die Dateinamen aller Code-Sessions.
-- Stündliche Selbstprüfung der Zentrale: liest beim Start und dann einmal je Stunde Ordner, Konfiguration und alle Session-Dateien von Claude Desktop (nur ihre Form und `lastFocusedAt`) und die eigene Port-Datei; eine Logzeile nur, wenn sich etwas ändert (`drift: …`).
+- Session-Dateien von Claude Desktop (`claude-code-sessions\…\local_<uuid>.json`): liest die Dateien wartender Sessions und verwendet daraus nur `lastFocusedAt` (alle 5 s), und die Dateien lebender Desktop-Sessions für ihren `title` (neue sofort, sonst je Datei alle 30 s); nur lesend. Die Suche nach diesen Dateien sieht die Dateinamen aller Code-Sessions.
+- Stündliche Selbstprüfung der Zentrale: liest beim Start und dann einmal je Stunde Ordner, Konfiguration und alle Session-Dateien von Claude Desktop (nur ihre Form, `lastFocusedAt` und ob `title` gefüllt ist) und die eigene Port-Datei; eine Logzeile nur, wenn sich etwas ändert (`drift: …`).
 - OAuth-Token aus der Claude-Anmeldedatei: nur lesend, ausschließlich für zwei Abfragen an `api.anthropic.com`: Usage (`/api/oauth/usage`, alle 5 min) und Session-Liste (`/v1/code/sessions`, alle 20 s). VibeTribe erneuert Tokens nie selbst; bei Ablauf bittet es das installierte `claude`-CLI (höchstens einmal pro Stunde), die Anmeldedatei zu erneuern: nur `claude -p /cost`, kein Modellaufruf; das Log zeigt je Versuch `token refresh: ok` bzw. `token refresh: no change`.
 
 **Was die Maschine nie verlässt**

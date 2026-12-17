@@ -33,6 +33,7 @@ describe("Hub – local before remote", () => {
               hostSessionId: "local_7b1f",
               bridgeSessionId: bridge,
               status: "idle" as const,
+              nameSource: null,
               waitingFor: null,
             },
           ],

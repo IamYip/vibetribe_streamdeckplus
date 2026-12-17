@@ -34,9 +34,10 @@ export interface HubConfig {
   remote?: { ports: RemotePorts } | null;
   /** Saved background jobs; absent or null = kept in memory only. */
   background?: BackgroundPorts | null;
-  /** Claude Desktop's pins and the focus of its sessions; absent or null = not read. */
+  /** Claude Desktop's pins, the focus and the titles of its sessions; absent or null = not read. */
   pins?: DesktopPorts["pins"];
   focus?: DesktopPorts["focus"];
+  titles?: DesktopPorts["titles"];
   /** The hourly self-check, given the bound port (null while none); absent or null = none. */
   drift?: ((port: number | null) => Promise<CheckResult[]>) | null;
   /** Test seam: builds the GitLab client; absent = the real one. */
@@ -390,8 +391,10 @@ export async function startHub(c: HubConfig): Promise<RunningHub> {
     targetUrl: async (id) => (await gitlabPoller?.targetUrl(id)) ?? null,
   };
 
-  if (c.pins || c.focus)
-    pollDesktop({ hub, ports: { pins: c.pins ?? null, focus: c.focus ?? null }, now, log, later });
+  if (c.pins || c.focus || c.titles) {
+    const ports = { pins: c.pins ?? null, focus: c.focus ?? null, titles: c.titles ?? null };
+    pollDesktop({ hub, ports, now, log, later });
+  }
   const drift = c.drift;
   if (drift) watchDrift({ check: () => drift(listener.port), log, later });
 

@@ -20,6 +20,7 @@ const file = (sessionId: string, name: string): HostSnapshot["sessions"][number]
   hostSessionId: `local_${sessionId}`,
   bridgeSessionId: null,
   status: "idle",
+  nameSource: null,
   waitingFor: null,
 });
 

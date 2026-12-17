@@ -53,6 +53,7 @@ const desktopFile: HostSnapshot["sessions"][number] = {
   hostSessionId: "local_7b1f",
   bridgeSessionId: null,
   status: "idle",
+  nameSource: null,
   waitingFor: null,
 };
 

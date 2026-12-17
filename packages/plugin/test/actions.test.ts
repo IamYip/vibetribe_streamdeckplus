@@ -106,6 +106,14 @@ describe("VibeTribeAction", () => {
     ]);
   });
 
+  it("a slot key reports its device type (titles scroll only on a Stream Deck +)", () => {
+    const { a, deck } = setup();
+    a.onWillAppear(ev<WillAppearEvent>({ coordinates: { row: 1, column: 2 }, deviceType: 7 }));
+    expect(deck.appeared).toEqual([
+      { id: "k1", role: "slot", device: "dev1", row: 1, column: 2, deviceType: 7 },
+    ]);
+  });
+
   it("skips multi-action children, keys without coordinates and non-keys", () => {
     const { a, deck } = setup();
     a.onWillAppear(ev<WillAppearEvent>({ coordinates: { row: 0, column: 0 }, multi: true }));

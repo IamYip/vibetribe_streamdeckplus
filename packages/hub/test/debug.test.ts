@@ -20,6 +20,7 @@ describe("renderDebugHtml", () => {
           hostSessionId: null,
           bridgeSessionId: null,
           status: "busy",
+          nameSource: null,
           waitingFor: null,
         },
       ],
@@ -67,6 +68,7 @@ describe("renderDebugHtml", () => {
           hostSessionId: payload,
           bridgeSessionId: payload,
           status: "busy",
+          nameSource: null,
           waitingFor: payload,
         },
       ],
@@ -104,6 +106,7 @@ describe("renderDebugHtml", () => {
       entrypoint: "claude-desktop",
       bridgeSessionId: null,
       status: "idle" as const,
+      nameSource: null,
       waitingFor: null,
     };
     hub.ingestSnapshot({

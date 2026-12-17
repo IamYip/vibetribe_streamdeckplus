@@ -257,6 +257,11 @@ export class Hub {
     this.#notify();
   }
 
+  /** Claude Desktop's titles by Desktop id as last read; only a changed title notifies. */
+  ingestDesktopTitles(titles: ReadonlyMap<string, string>): void {
+    if (this.#store.applyDesktopTitles(titles)) this.#notify();
+  }
+
   tick(now: number): void {
     const removed = this.#store.tick(now);
     for (const r of removed)

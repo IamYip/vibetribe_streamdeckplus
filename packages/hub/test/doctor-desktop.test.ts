@@ -14,8 +14,8 @@ const HOUR = 3_600_000;
 const errno = (code: string) => Object.assign(new Error(code), { code });
 const config = (pinnedOrder: unknown): string =>
   JSON.stringify({ preferences: { epitaxyPrefs: { "dframe-local-slice": { pinnedOrder } } } });
-const session = (lastFocusedAt: unknown): string =>
-  JSON.stringify({ sessionId: "x", lastFocusedAt });
+const session = (lastFocusedAt: unknown, title: unknown = "A title"): string =>
+  JSON.stringify({ sessionId: "x", lastFocusedAt, title });
 
 type Entries = Record<string, string[] | string | Error>;
 
@@ -70,13 +70,21 @@ describe("formatResult", () => {
 });
 
 describe("checkDesktop", () => {
-  it("names the folder of the config, counts the pins and the session files with lastFocusedAt", async () => {
-    const sessions = { [A]: session(NOW - HOUR), [B]: session(undefined) };
+  it("names the folder of the config, counts the pins and the session files with lastFocusedAt and a title", async () => {
+    const sessions = { [A]: session(NOW - HOUR), [B]: session(undefined, null) };
     expect(await run(desktop(config([`code:${A}`, `code:${B}`]), sessions))).toEqual([
       ok("desktop folder", join("Local", "Claude-Data", "claude_x")),
       ok("desktop pins", "2 pinned"),
       ok("desktop session files", "2 files, 1 with lastFocusedAt, newest 1.0 h ago"),
+      ok("desktop session titles", "1 of 2 files with a title"),
     ]);
+  });
+
+  it("calls session files without any text title drift; an unreadable one does not count", async () => {
+    const sessions = { [A]: session(NOW, 7), [B]: errno("EBUSY") };
+    expect((await run(desktop(config([]), sessions)))[3]).toEqual(
+      changed("desktop session titles", "none of 2 files has a text title"),
+    );
   });
 
   it("finds the config in an older folder when the newest one has none", async () => {
@@ -98,6 +106,7 @@ describe("checkDesktop", () => {
         "desktop session files",
         "no local_<uuid>.json in claude-code-sessions/<workspace>/<account>/",
       ),
+      skipped("desktop session titles", "no session files"),
     ]);
   });
 

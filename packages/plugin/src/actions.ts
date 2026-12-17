@@ -57,8 +57,9 @@ export class VibeTribeAction extends SingletonAction {
       device: ev.action.device.id,
       row: c.row,
       column: c.column,
-      // both keys lead into a bundled profile, which exists only for one device type
-      ...(this.#role === "home" || this.#role === "pipelines"
+      // home and live keys lead into a bundled profile for their device type; slot titles
+      // scroll only on a Stream Deck +
+      ...(this.#role === "home" || this.#role === "pipelines" || this.#role === "slot"
         ? { deviceType: ev.action.device.type }
         : {}),
       ...(this.#role === "home" ? { back: ev.payload.settings.back === true } : {}),

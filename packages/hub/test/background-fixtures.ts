@@ -26,6 +26,7 @@ export const info = {
   hostSessionId: null,
   bridgeSessionId: null,
   status: "idle" as const,
+  nameSource: null,
   waitingFor: null,
 };
 export const scan = (at: number, sessions: HostSnapshot["sessions"] = [info]): HostSnapshot => ({

@@ -220,6 +220,7 @@ describe("macDrift", () => {
       "desktop folder",
       "desktop pins",
       "desktop session files",
+      "desktop session titles",
       "session files (Mac)",
       "credentials",
       "remote session list",

@@ -32,6 +32,7 @@ describe("parseSessionFile", () => {
         cwd: "/tmp/vt-probe",
         entrypoint: "claude-desktop",
         name: "Test session",
+        nameSource: null,
         hostSessionId: "local_7b1f1a36",
         bridgeSessionId: null,
         status: "waiting",
@@ -47,6 +48,16 @@ describe("parseSessionFile", () => {
     expect(f?.info.name).toBe("Test session");
     expect(f?.info.entrypoint).toBe("claude-desktop");
     expect(f?.info.hostSessionId).toBe("local_7b1f1a36");
+  });
+
+  it.each([
+    ["derived", "derived"],
+    ["another word", "user"],
+    ["absent", undefined],
+    ["not a string", 7],
+  ])("maps a nameSource that is %s", (_name, nameSource) => {
+    const f = parseSessionFile(JSON.stringify({ ...desktopFile, nameSource }));
+    expect(f?.info.nameSource).toBe(typeof nameSource === "string" ? nameSource : null);
   });
 
   it("turns empty strings into null", () => {

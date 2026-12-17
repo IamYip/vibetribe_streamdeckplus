@@ -44,7 +44,10 @@ export interface KeyPlacement {
   column: number;
   /** "Encoder": a dial, whose image goes to its touch strip segment; absent: a key */
   controller?: "Encoder";
-  /** home and pipeline live keys: the SDK's device type, which decides whether a profile exists */
+  /**
+   * home, pipeline live and slot keys: the SDK's device type, which decides whether a profile
+   * exists and whether a slot title may scroll
+   */
   deviceType?: number;
   /** home keys: the instance setting of the key inside the bundled profile that leads back */
   back?: boolean;

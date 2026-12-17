@@ -6,6 +6,7 @@ import {
   newSession,
   type SessionRecord,
 } from "./session";
+import { titleOf } from "./title";
 import {
   type Agent,
   type BackgroundKind,
@@ -34,11 +35,6 @@ const TICK_GAP_MS = 10_000;
 /** a hook-only session older than this is dropped by a snapshot that does not list it */
 const HOOK_ONLY_GRACE_MS = 15_000;
 
-export function basenameAny(path: string): string {
-  const parts = path.split(/[\\/]/).filter(Boolean);
-  return parts[parts.length - 1] ?? "";
-}
-
 const BADGE: Record<HostKind, Badge> = { windows: "WIN", wsl: "WSL", mac: "MAC", remote: "REM" };
 
 /**
@@ -47,10 +43,6 @@ const BADGE: Record<HostKind, Badge> = { windows: "WIN", wsl: "WSL", mac: "MAC",
  * (`jumpUrlFor`). Hook-only sessions know their host from the reporter's `os` as well.
  */
 const badgeOf = (hostKind: HostKind): Badge => BADGE[hostKind];
-
-function titleOf(rec: SessionRecord): string {
-  return rec.file?.name?.trim() || rec.title?.trim() || basenameAny(rec.cwd) || rec.agent;
-}
 
 function endReason(reason: string | null): RemovalReason {
   if (reason === "clear") return "clear";
@@ -116,6 +108,23 @@ export class SessionStore {
   applyFileDelta(host: string, hostKind: HostKind, at: number, info: SessionFileInfo): void {
     this.#markHostSeen(host, at);
     this.#applyFileInfo(host, hostKind, at, info);
+  }
+
+  /**
+   * Claude Desktop's titles by Desktop id (`hostSessionId`), as last read. Sessions whose id is not
+   * in `titles` keep the title they had. True if any session's title changed.
+   */
+  applyDesktopTitles(titles: ReadonlyMap<string, string>): boolean {
+    let changed = false;
+    for (const rec of this.#sessions.values()) {
+      const desktopId = rec.file?.hostSessionId;
+      const title = desktopId == null ? undefined : titles.get(desktopId);
+      if (desktopId == null || title === undefined) continue;
+      const before = titleOf(rec);
+      rec.desktopTitle = { desktopId, title };
+      if (titleOf(rec) !== before) changed = true;
+    }
+    return changed;
   }
 
   /** An opencode process runs; its sessions leave once it falls silent. */

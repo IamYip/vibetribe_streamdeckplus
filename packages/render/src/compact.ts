@@ -1,6 +1,7 @@
 import { isWaitingState } from "@vibetribe/core";
 import { glyph } from "./glyphs";
 import { clampNum, clockParts, detailLabel, FLASH_TEXT, isInactiveNote } from "./labels";
+import { slotTitle, type TitleBox } from "./marquee";
 import { cleanTitle, fit, textWidth, wrap } from "./metrics";
 import type { ExtraTile, InboxTile, PipelineTile, SlotTile, StatusTile } from "./model";
 import { pipelineKey } from "./pipelines";
@@ -26,6 +27,8 @@ import { escapeXml, n, svgDoc, text } from "./svg";
 import { C, HEALTH, S, SAFE, STATES, STROKE, TINT } from "./theme";
 
 /** Variant "compact": every mandatory content of the brief, 10 px margin (reference renderer). */
+
+export const SLOT_TITLE: TitleBox = { width: 124, sizes: [S.title, S.min] };
 
 export { limit };
 
@@ -73,7 +76,7 @@ export function slot(m: SlotTile): string {
       text("vt-bg-count", SAFE.max, 31, bgTxt, S.meta, 700, C.muted, "end");
 
   /* title: 2 lines, 20/400 */
-  const tw = wrap(cleanTitle(m.title), 124, [S.title, S.min], 400);
+  const tw = slotTitle(m, SLOT_TITLE);
   const titleCol = offline ? C.muted : C.ink;
   out += text("vt-title-1", 10, 64, tw.lines[0] ?? "", tw.size, 400, titleCol);
 
