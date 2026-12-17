@@ -57,18 +57,24 @@ function scaleOf(v: unknown): number | null {
   return typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= 6 ? 10 ** v : null;
 }
 
-/** An explicit user switch-off wins, then the spend limit, then no credit. Tolerant: unknown fields give "other". */
+/**
+ * An explicit user switch-off wins, then the spend limit, then no credit; extra usage that was
+ * never switched on counts as switched off. Tolerant: unknown fields give "other".
+ */
 function inactiveOf(v: Obj): ExtraInactive {
   if (v.user_disabled === true) return "disabled";
   if (v.spend_limit_reached === true) return "limit_reached";
   if (v.disabled_reason === "out_of_credits") return "no_credit";
+  if (v.credits_ever_enabled === false) return "disabled";
   return "other";
 }
 
+/** Switched off, the reply carries null amounts, scale and currency: nothing used. */
 function extraOf(v: unknown): ExtraInput | null {
   if (!isObj(v) || typeof v.is_enabled !== "boolean") return null;
-  const scale = scaleOf(v.decimal_places);
-  const used = num(v.used_credits);
+  const offWithoutAmounts = !v.is_enabled && v.used_credits === null;
+  const scale = offWithoutAmounts && v.decimal_places === null ? 100 : scaleOf(v.decimal_places);
+  const used = offWithoutAmounts ? 0 : num(v.used_credits);
   if (scale === null || used === null) return null;
   const limit = num(v.monthly_limit);
   return {

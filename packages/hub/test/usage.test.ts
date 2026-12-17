@@ -256,6 +256,40 @@ describe("mapUsageResponse (probe K shape)", () => {
     expect(extra?.inactive).toBe(inactive);
   });
 
+  it("reads extra usage that was never switched on (real probe object, amounts null)", () => {
+    const extra = mapUsageResponse({
+      extra_usage: {
+        is_enabled: false,
+        monthly_limit: null,
+        used_credits: null,
+        utilization: null,
+        currency: null,
+        decimal_places: null,
+        disabled_reason: null,
+        user_disabled: false,
+        spend_limit_reached: false,
+        credits_can_pay: "x",
+        credits_ever_enabled: false,
+        daily: null,
+        weekly: null,
+      },
+    }).extra;
+    expect(extra).toEqual({
+      enabled: false,
+      usedCredits: 0,
+      monthlyLimit: null,
+      currency: "EUR",
+      inactive: "disabled",
+    });
+  });
+
+  it("keeps an unknown reason when extra usage was on before and no flag explains it", () => {
+    const extra = mapUsageResponse({
+      extra_usage: { is_enabled: false, used_credits: null, credits_ever_enabled: true },
+    }).extra;
+    expect(extra?.inactive).toBe("other");
+  });
+
   it("leaves inactive absent while extra usage is enabled", () => {
     const extra = mapUsageResponse({
       extra_usage: { is_enabled: true, used_credits: 0, disabled_reason: "out_of_credits" },

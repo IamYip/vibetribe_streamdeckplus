@@ -138,6 +138,23 @@ describe("checkUsage", () => {
     );
   });
 
+  it("accepts extra usage that was never switched on", () => {
+    const reply = {
+      ...usage(),
+      extra_usage: {
+        is_enabled: false,
+        used_credits: null,
+        decimal_places: null,
+        currency: null,
+        disabled_reason: null,
+        credits_ever_enabled: false,
+      },
+    };
+    expect(checkUsage({ kind: "ok", input: mapUsageResponse(reply) })).toEqual(
+      ok("usage", "five_hour, seven_day, extra_usage off"),
+    );
+  });
+
   it("accepts a window reported as null and names it", () => {
     const reply = { ...usage(), five_hour: null };
     expect(checkUsage({ kind: "ok", input: mapUsageResponse(reply) })).toEqual(
