@@ -294,7 +294,7 @@ Logs live in `%APPDATA%\vibetribe\logs\`, on a Mac in `~/Library/Application Sup
 - Hook events: event name, time, tool name, session id, working directory – **never prompt text**
 - Statusline: only the limit values
 - Session files of live processes
-- Claude Desktop: the order of pinned sessions from its config, and when you last opened a waiting session (`lastFocusedAt`) – nothing else from those files
+- Claude Desktop: the order of pinned sessions from its config, when you last opened a waiting session (`lastFocusedAt`) and the title it shows for a running session (`title`) – nothing else from those files
 - The OAuth token, read-only – VibeTribe never refreshes it itself; on a Mac from the login keychain, only while it is unlocked
 
 </td>

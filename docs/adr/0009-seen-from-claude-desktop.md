@@ -1,6 +1,6 @@
 # 0009: "Seen" from Claude Desktop's session files
 
-- Status: accepted (2026-10-16); extends 0008
+- Status: accepted (2026-10-16); extends 0008, extended by 0018 (titles)
 
 ## Context
 - The user often opens sessions directly in Claude Desktop instead of through the deck. Their Done (or an unseen alarm) then stayed loud until they jumped from the deck, acknowledged it or typed in the session.
