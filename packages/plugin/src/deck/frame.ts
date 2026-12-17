@@ -1,5 +1,5 @@
 import { FRAME_PRIORITY, type FramePriority } from "@vibetribe/core";
-import type { Tile } from "@vibetribe/render";
+import type { StripTile, Tile } from "@vibetribe/render";
 
 /**
  * What a tile says apart from its clocks: wait times (slot and inbox top), breathing level, reset
@@ -7,8 +7,13 @@ import type { Tile } from "@vibetribe/render";
  * is a state frame. For the GitLab tiles the level goes but whether it breathes stays: only an
  * unseen failure breathes, so "seen" is a change of content.
  */
-export function contentSignature(tile: Tile): string {
+export function contentSignature(tile: Tile | StripTile): string {
   const copy: Record<string, unknown> = { ...tile };
+  const clockless = (m: { resetIn?: string | null; note?: string | null }) => ({
+    ...m,
+    resetIn: null,
+    note: null,
+  });
   if (tile.kind === "slot") {
     delete copy.wait;
     delete copy.level;
@@ -18,6 +23,9 @@ export function contentSignature(tile: Tile): string {
   } else if (tile.kind === "limit") {
     delete copy.resetIn;
     delete copy.note;
+  } else if (tile.kind === "limits") {
+    copy.fiveHour = clockless(tile.fiveHour);
+    copy.week = clockless(tile.week);
   } else if (tile.kind === "extra") {
     delete copy.note;
   } else if (tile.kind === "home") {
@@ -39,7 +47,7 @@ export function contentSignature(tile: Tile): string {
  * sends a pipeline key's new content as a clock frame so a busy deck never leaves it blank.
  */
 export function framePriority(
-  tile: Tile,
+  tile: Tile | StripTile,
   changed: boolean,
   breathes: boolean,
   pipeline = false,

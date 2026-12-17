@@ -133,7 +133,14 @@
       "Name": "Extra Usage",
       "Tooltip": "Extra usage credits spent and the monthly limit; press opens the usage settings on claude.ai.",
       "Icon": "imgs/actions/extra",
-      "Controllers": ["Keypad"],
+      "Controllers": ["Keypad", "Encoder"],
+      "Encoder": {
+        "layout": "layouts/strip.json",
+        "TriggerDescription": {
+          "Push": "Open usage settings",
+          "Touch": "Open usage settings"
+        }
+      },
       "SupportedInMultiActions": false,
       "UserTitleEnabled": false,
       "States": [
@@ -148,7 +155,37 @@
       "Name": "Status",
       "Tooltip": "Source health; tap shows all sources for 5 s, hold opens the debug page.",
       "Icon": "imgs/actions/status",
-      "Controllers": ["Keypad"],
+      "Controllers": ["Keypad", "Encoder"],
+      "Encoder": {
+        "layout": "layouts/strip.json",
+        "TriggerDescription": {
+          "Push": "Show all sources; hold: debug page",
+          "Touch": "Show all sources",
+          "LongTouch": "Open the debug page"
+        }
+      },
+      "SupportedInMultiActions": false,
+      "UserTitleEnabled": false,
+      "States": [
+        {
+          "Image": "imgs/keys/empty",
+          "ShowTitle": false
+        }
+      ]
+    },
+    {
+      "UUID": "dev.h2k.vibetribe.limits-dial",
+      "Name": "Limits",
+      "Tooltip": "5-hour and weekly limits with pace marker in the touch strip; press or tap reloads them.",
+      "Icon": "imgs/actions/limit-5h",
+      "Controllers": ["Encoder"],
+      "Encoder": {
+        "layout": "layouts/strip.json",
+        "TriggerDescription": {
+          "Push": "Reload limits",
+          "Touch": "Reload limits"
+        }
+      },
       "SupportedInMultiActions": false,
       "UserTitleEnabled": false,
       "States": [

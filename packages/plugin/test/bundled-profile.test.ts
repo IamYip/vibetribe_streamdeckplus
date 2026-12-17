@@ -240,7 +240,7 @@ describe("Stream Deck + profile", () => {
     Type: string;
     Actions: Record<
       string,
-      { UUID: string; Name: string; Settings: unknown; ActionID: string }
+      { UUID: string; Name: string; Settings: unknown; ActionID: string } & Record<string, unknown>
     > | null;
   };
   const plusPage = (id: string) =>
@@ -283,15 +283,47 @@ describe("Stream Deck + profile", () => {
     expect(keys["0,0"]?.Settings).toEqual({ back: true });
   });
 
+  it("the dials: the first stays free, then limits, extra usage and status", () => {
+    const dials = plusContent.Controllers[1]?.Actions ?? {};
+    expect(Object.entries(dials).map(([place, e]) => `${place}  ${e.UUID}  ${e.Name}`)).toEqual([
+      `1,0  ${ACTION_UUIDS.limitsDial}  Limits`,
+      `2,0  ${ACTION_UUIDS.extra}  Extra Usage`,
+      `3,0  ${ACTION_UUIDS.status}  Status`,
+    ]);
+    for (const e of Object.values(dials)) {
+      expect(Object.keys(e).sort()).toEqual([
+        "ActionID",
+        "LinkedTitle",
+        "Name",
+        "Plugin",
+        "Resources",
+        "Settings",
+        "State",
+        "States",
+        "UUID",
+      ]);
+      expect(e).toMatchObject({
+        LinkedTitle: true,
+        Plugin: { Name: "VibeTribe", UUID: PLUGIN_UUID, Version: "2.3.4.5" },
+        Resources: null,
+        Settings: {},
+        State: 0,
+        States: [{}],
+      });
+    }
+  });
+
   it("shares no profile, page or key id with the MK.2 profiles", () => {
     const others = [...entries, ...bundledProfileEntries(MANIFEST, PIPELINES_PROFILE)];
     const names = new Set(others.map((e) => e.name));
     for (const e of plus)
       if (e.name.endsWith("/manifest.json")) expect(names.has(e.name)).toBe(false);
-    const ids = Object.values(plusContent.Controllers[0]?.Actions ?? {}).map((e) => e.ActionID);
+    const ids = plusContent.Controllers.flatMap((c) =>
+      Object.values(c.Actions ?? {}).map((e) => e.ActionID),
+    );
     const mk2 = Object.values(content.Controllers[0]?.Actions ?? {}).map((e) => e.ActionID);
     expect(ids.filter((i) => mk2.includes(i ?? ""))).toEqual([]);
-    expect(new Set(ids).size).toBe(8);
+    expect(new Set(ids).size).toBe(11);
   });
 });
 

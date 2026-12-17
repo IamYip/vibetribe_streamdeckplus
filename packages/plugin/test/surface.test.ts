@@ -3,7 +3,9 @@ import { createSdkSurface, type SdkAction } from "../src/sdk/surface";
 
 interface FakeAction {
   isKey(): boolean;
+  isDial?(): boolean;
   setImage(image: string): Promise<void>;
+  setFeedback?(payload: Record<string, string>): Promise<void>;
   showAlert?(): Promise<void>;
 }
 
@@ -167,5 +169,51 @@ describe("createSdkSurface", () => {
     await flush();
     expect(rejected.lines).toEqual(["showAlert k rejected: Error: nope"]);
     expect(unhandled).toEqual([]);
+  });
+
+  it("hands a strip image to a dial's canvas and reports true", () => {
+    const sent: Record<string, string>[] = [];
+    const { surface } = setup({
+      action: {
+        isKey: () => false,
+        isDial: () => true,
+        setImage: async () => {},
+        setFeedback: async (p) => {
+          sent.push(p);
+        },
+      },
+    });
+    expect(surface.setStrip("d", "img")).toBe(true);
+    expect(sent).toEqual([{ canvas: "img" }]);
+  });
+
+  it("a strip for a hidden action or a key is dropped with a log line", () => {
+    const hidden = setup({ action: undefined });
+    expect(hidden.surface.setStrip("d", "img")).toBe(false);
+    expect(hidden.lines).toEqual(["setStrip d dropped: dial not visible"]);
+    const setFeedback = vi.fn(async () => {});
+    const key = setup({
+      action: { isKey: () => true, isDial: () => false, setImage: async () => {}, setFeedback },
+    });
+    expect(key.surface.setStrip("d", "img")).toBe(false);
+    expect(setFeedback).not.toHaveBeenCalled();
+  });
+
+  it("a rejected or throwing setFeedback is logged, never thrown", async () => {
+    const rejected = setup({
+      action: {
+        isKey: () => false,
+        isDial: () => true,
+        setImage: async () => {},
+        setFeedback: () => Promise.reject(new Error("nope")),
+      },
+    });
+    expect(rejected.surface.setStrip("d", "img")).toBe(true);
+    await flush();
+    expect(rejected.lines).toEqual(["setStrip d rejected: Error: nope"]);
+    expect(unhandled).toEqual([]);
+    const thrown = setup({ getThrows: true });
+    expect(thrown.surface.setStrip("d", "img")).toBe(false);
+    expect(thrown.lines).toEqual(["setStrip d failed: Error: boom"]);
   });
 });

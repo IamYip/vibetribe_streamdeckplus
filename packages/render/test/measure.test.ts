@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { extractElements, layoutIssues, type PlacedElement } from "../scripts/measure-lib";
+import {
+  extractElements,
+  layoutIssues,
+  type PlacedElement,
+  STRIP_RULES,
+} from "../scripts/measure-lib";
 import { glyph } from "../src/glyphs";
 import { svgDoc, text } from "../src/svg";
 
@@ -51,5 +56,16 @@ describe("layoutIssues", () => {
         el("vt-overflow-pill", 95, 10, 30, 26, null),
       ]),
     ).toEqual([]);
+  });
+
+  it("checks a touch strip against its own area and the 12 px minimum", () => {
+    expect(layoutIssues([el("a", 10, 10, 180, 80, 12)], STRIP_RULES)).toEqual([]);
+    expect(
+      layoutIssues([el("a", 150, 60, 41, 10, 14), el("b", 20, 85, 10, 6, 11)], STRIP_RULES),
+    ).toEqual([
+      "a outside x [10, 190] y [10, 90]: x=150.0 y=60.0 r=191.0 b=70.0",
+      "b outside x [10, 190] y [10, 90]: x=20.0 y=85.0 r=30.0 b=91.0",
+      "b below 12 px",
+    ]);
   });
 });

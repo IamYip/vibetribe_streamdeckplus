@@ -297,10 +297,35 @@ describe("startVibeTribe", () => {
     );
   });
 
+  it("sends a dial's image to its strip and a key's image to the key", async () => {
+    const surface = new MemorySurface();
+    app = await startVibeTribe({
+      surface,
+      hub: { port: 0, token: "t", sources: [], usage: null },
+      log: () => {},
+      tickMs: 10,
+    });
+    app.keyAppeared(firstKey);
+    app.keyAppeared({
+      id: "dial",
+      role: "status",
+      device: "plus",
+      row: 0,
+      column: 3,
+      controller: "Encoder",
+    });
+    await until(() => app?.deck.pendingCount === 0);
+    expect(surface.strips.has("dial")).toBe(true);
+    expect(surface.images.has("dial")).toBe(false);
+    expect(surface.images.has(firstKey.id)).toBe(true);
+    expect(surface.strips.has(firstKey.id)).toBe(false);
+  });
+
   it("a refusing surface leaves the key without an image and keeps ticking", async () => {
     app = await startVibeTribe({
       surface: {
         setImage: () => false,
+        setStrip: () => false,
         openUrl: () => {},
         showAlert: () => {},
         switchProfile: () => {},
@@ -346,6 +371,7 @@ describe("startVibeTribe", () => {
     app = await startVibeTribe({
       surface: {
         setImage: () => true,
+        setStrip: () => true,
         openUrl: (u) => {
           urls.push(u);
           if (urls.length === 1) throw new Error("no browser");
@@ -618,6 +644,7 @@ describe("startVibeTribe breathing on the real refresh loop", () => {
     const perKey = new Map<string, number>();
     app = await startVibeTribe({
       surface: {
+        setStrip: () => true,
         setImage: (id) => {
           perKey.set(id, (perKey.get(id) ?? 0) + 1);
           return true;

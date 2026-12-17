@@ -11,11 +11,17 @@ export interface SdkLike {
 
 export interface SdkAction {
   isKey(): this is SdkKey;
+  isDial(): this is SdkDial;
 }
 
 export interface SdkKey {
   setImage(image: string): Promise<void>;
   showAlert(): Promise<void>;
+}
+
+/** A dial (Stream Deck +): its touch strip segment shows the layout's `canvas` pixmap. */
+export interface SdkDial {
+  setFeedback(payload: { canvas: string }): Promise<void>;
 }
 
 /** The only place that talks to the Stream Deck app: images, URLs, profiles. Never throws. */
@@ -44,6 +50,22 @@ export function createSdkSurface(sd: SdkLike, log: (line: string) => void): Deck
         return true;
       } catch (err) {
         log(`setImage ${keyId} failed: ${String(err)}`);
+        return false;
+      }
+    },
+    setStrip(dialId, image) {
+      try {
+        const action = sd.actions.getActionById(dialId);
+        if (!action?.isDial()) {
+          log(`setStrip ${dialId} dropped: dial not visible`);
+          return false;
+        }
+        action
+          .setFeedback({ canvas: image })
+          .catch((err) => log(`setStrip ${dialId} rejected: ${String(err)}`));
+        return true;
+      } catch (err) {
+        log(`setStrip ${dialId} failed: ${String(err)}`);
         return false;
       }
     },
