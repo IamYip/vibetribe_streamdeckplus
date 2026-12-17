@@ -22,3 +22,4 @@ Short MADR format: context, decision, alternatives, consequences. One file per d
 | [0016](0016-agent-as-a-box-around-the-origin.md) | opencode sessions show their origin in a box | accepted |
 | [0017](0017-stream-deck-plus-as-a-second-device.md) | Stream Deck + as a second device, touch strip drawn by `render` | proposed |
 | [0018](0018-titles-from-claude-desktop.md) | Session titles from Claude Desktop's session files | accepted |
+| [0019](0019-scrolling-titles-on-stream-deck-plus.md) | Scrolling titles on Stream Deck + slot keys, with their own image allowance | accepted |

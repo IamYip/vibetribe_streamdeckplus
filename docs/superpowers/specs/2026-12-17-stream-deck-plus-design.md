@@ -1,6 +1,6 @@
 # VibeTribe – Stream Deck + als zweites Gerät (Design)
 
-- **Stand:** 2026-12-17, Revision 1, Entwurf zur Freigabe
+- **Stand:** 2026-12-17, Revision 2 (§13 laufender Titel), Entwurf zur Freigabe
 - **Bezug:** [Design-Spezifikation v1](2026-10-10-vibetribe-design.md), vor allem §5 (Aufmerksamkeit, Bildbudget), §6 (Aktionen, Belegung, Slots), §7 (Limits), §12 (Kachel-Vertrag); [macOS](2026-12-06-macos-design.md); ADR 0001, 0005, 0017
 - **Kennzeichnung:** **[Nutzer]** hat der Nutzer entschieden. **[Claude]** hat Claude entschieden; der Builder darf es nur mit Begründung ändern. **[Gerät]** wird am echten Stream Deck + geprüft (§10). Was in §12 steht, ist dem Builder überlassen.
 
@@ -73,7 +73,7 @@ Gewählt: **B**. **[Claude]** **[Gerät, 2026-12-17]** Eine Pixmap im eigenen La
 - 15 s nach der letzten Bedienung springt die Auswahl zurück auf die dringendste Session. Ohne Bedienung zeigt der Regler also immer, wer am längsten wartet.
 - Die Auswahl ist Zustand des Plugins, nicht von `core`; die Reihenfolge kommt aus `core`.
 
-**Bewegung [Claude]:** Der Streifen atmet nie. Er zeigt Aufmerksamkeit nur ruhig (Rahmen, Tönung, Uhr). Bewegung bleibt bei den Tasten (§5 v1).
+**Bewegung [Claude]:** Der Streifen atmet nie. Er zeigt Aufmerksamkeit nur ruhig (Rahmen, Tönung, Uhr). Bewegung bleibt bei den Tasten (§5 v1); dazu kommt der laufende Titel der Slot-Tasten (§13).
 
 ## 5. Architektur
 
@@ -143,3 +143,13 @@ Der Nutzer prüft am eigenen Gerät; Claude baut und paketiert, installiert wird
 - Genaue Anordnung im Streifen, solange §4 und §6 gelten.
 - `TriggerDescription`-Texte.
 - Ob Drehen beschleunigt (mehrere Schritte bei schnellem Drehen) oder je Raste genau eine Session weitergeht.
+
+## 13. Laufender Titel auf den Slot-Tasten (Nachtrag 2026-12-17)
+
+**[Nutzer, 2026-12-17]** Auf dem Stream Deck + (`DeviceType` 7) läuft ein Session-Titel, der auf einer Slot-Taste nicht ganz Platz hat, als Laufschrift durch, statt in der Mitte gekürzt zu werden („Local se…a project“). Alle solchen Tasten laufen gleichzeitig, nicht abwechselnd. Der Nutzer hat das bewusst gewählt, obwohl es Elgatos Richtwert von 10 `setImage`/s überschreitet (am MK.2 wurden 30/s gemessen, am Stream Deck + nicht).
+
+- **Nur Stream Deck +:** Das MK.2 (`DeviceType` 0) und jedes andere Gerät zeigen Titel wie bisher; Bilder, Budget und Tests des MK.2 bleiben unverändert. Ein Test belegt, dass MK.2-Tasten nie laufen.
+- **Was läuft [Claude]:** nur die Titelzeile einer sichtbaren Slot-Taste. Zustand, Symbol, Uhr und Abzeichen bleiben stehen. Titel, die heute ohne „…“ auf zwei Zeilen passen, laufen nicht und sehen aus wie bisher.
+- **Wie [Claude]:** Der Titel steht in einer Zeile in der ersten Titelgröße der Variante (comfortable 22 px, compact 20 px) an der Stelle der ersten Titelzeile; die zweite Zeile bleibt frei (dort steht wie bei einzeiligen Titeln die Detailzeile, wenn sie passt). Er rückt mit dem Takt des Decks (250 ms) um ein Zeichen weiter, also 4 Bilder/s je Taste. Am Anfang jeder Runde steht er 1 s still; zwischen Ende und neuem Anfang steht eine Lücke aus geschützten Leerzeichen um einen Mittelpunkt (` · `). Es wird immer nur der Ausschnitt gezeichnet, der in die Titelbreite passt (ganze Zeichen, kein `clipPath`: ob die Stream-Deck-App `clipPath` zeichnet, ist ungeprüft). Mindestschrift 18 px, Text escaped, keine Filter, keine Webfonts.
+- **Bildbudget [Claude]:** Laufschrift-Bilder haben ein eigenes Kontingent von 24 Bildern/s (sechs Slots × 4/s, eine benannte Konstante) zusätzlich zu den 10/s aus §5 v1; die Budgetregeln des MK.2 bleiben unberührt. Zustandswechsel und Atmen haben Vorrang: Ein Laufschrift-Schritt einer atmenden Taste reist mit ihrem Atembild, und solange ein Zustands- oder Atembild auf das Budget wartet, werden Laufschrift-Bilder verworfen (die nächste Runde zeichnet sie neu). Ein Bild, das sich außer dem Laufschrift-Schritt auch sonst ändert (Uhr, Arbeitspunkte), zählt wie bisher gegen die 10/s.
+- **Prüfung am Gerät [Gerät]:** Hält das Stream Deck + 10 + 24 Bilder/s ohne Ruckeln oder Verzögerung bei Zustandswechseln? Wenn nicht, wird die Konstante kleiner.
