@@ -64,7 +64,7 @@ Gewählt: **B**. **[Claude]** **[Gerät, 2026-12-17]** Eine Pixmap im eigenen La
 | 1 **Sessions** | gewählte Session: Position `3/7`, Titel (1 Zeile), Zustandssymbol und -wort, Uhr, Herkunfts-Abzeichen; dicker Rahmen in der Zustandsfarbe, solange sie Aufmerksamkeit braucht; ohne Sessions `No sessions` | eine Session weiter bzw. zurück, ohne Umlauf (am Ende bleibt es stehen) | Sprung zur Session und „gesehen“ (wie Slot) | quittieren ohne Springen (wie Slot lang) |
 | 2 **Limits** | 5h und Woche als zwei Balken mit %, Tempo-Markierung und Reset-Zeit; Farbstufen §7.3 v1; `As of 14:32`, `Sign in`, `No window` wie auf den Tasten | — | sofort neu laden (wie 5h-Taste) | — |
 | 3 **Extra** | Betrag / Limit, Balken, `As of`, `Disabled` | — | Usage-Seite öffnen (wie Extra-Taste) | — |
-| 4 **Status** | WIN/WSL/MAC, REM, LIM mit `ok`/`stale`/`down`/`off`, Hinweise (`Setup`, `Port in use`) | — | — | Debug-Seite öffnen (wie Status lang) |
+| 4 **Status** | WIN/WSL/MAC, REM, LIM mit `ok`/`stale`/`down`/`off`, Hinweise (`Setup`, `Port in use`) | — | alle Quellen 5 s zeigen (wie Status kurz) | Debug-Seite öffnen (wie Status lang) |
 
 **Sessions-Regler im Detail [Claude]:**
 
@@ -117,7 +117,7 @@ Jeder Schritt mit eigenen Tests, `pnpm check` grün, ein PR pro Schritt.
 
 1. **Prüfung am Gerät (§10, Punkte 1–2)** mit einer Wegwerf-Version: Pixmap mit SVG, Modellkennung und Aufbau eines exportierten Stream-Deck-+-Profils. Ergebnis entscheidet über Ansatz B und den Profil-Generator.
 2. **Profil und Tasten:** Profil-Tabelle, Live-Taste auf dem Stream Deck +, Profil `VibeTribe Plus` mit Tasten (Regler zunächst leer).
-3. **Streifen:** `setStrip`-Naht, Layout, Renderer und Aktionen für Limits, Extra, Status.
+3. **Streifen:** `setStrip`-Naht, Layout, Renderer und Aktionen für Limits, Extra, Status. Umgesetzt 2026-12-17; Drücken und Tippen gelten wie ein Tastendruck (Regler 600 ms halten oder lang tippen = lang), Regler 1 bleibt bis Schritt 4 leer.
 4. **Sessions-Regler:** Auswahl in `core`, Renderer, Drehen/Drücken/Tippen.
 5. **Am Gerät prüfen** (§10 Rest), nachschärfen, Doku (`development.md`, README-Abschnitt).
 

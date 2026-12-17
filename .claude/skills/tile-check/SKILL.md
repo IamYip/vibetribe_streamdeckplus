@@ -18,7 +18,7 @@ Character limits do not guarantee width. Every change on a tile is checked again
    ```bash
    pnpm tiles:measure
    ```
-   Must end with `tiles:measure: … all texts inside [10, 134], none below 18 px, no overlaps`. A `FAIL <variant> <sample>: …` line names the element and its box. Fix the layout rule (never below 18 px), then measure again.
+   Must end with `tiles:measure: … all texts inside [10, 134], none below 18 px; … strips inside x [10, 190] y [10, 90], none below 12 px; no overlaps`. A `FAIL <variant> <sample>: …` (or `FAIL strip <sample>: …`) line names the element and its box. Fix the layout rule (never below 18 px on keys, 12 px on touch strips), then measure again. Strip samples live in `packages/render/scripts/strip-samples.ts`.
 3. **New text or new state?** Add a sample to `CORE_SAMPLES` in `packages/render/scripts/samples.ts` that shows the worst realistic case (longest word, largest number, all badges, press feedback), so the measurement covers it. Gallery and measurement share this list; it also contains the 52 reference models.
 4. **Render and look:**
    ```bash

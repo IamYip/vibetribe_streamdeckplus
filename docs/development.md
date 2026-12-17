@@ -17,8 +17,8 @@ All commands run from the repo root, in the Linux environment that holds the rep
 
 | Command | What it does |
 |---|---|
-| `pnpm tiles:measure` | Measures every tile text and symbol in both variants with resvg; fails outside the safe area [10, 134] px, below 18 px, or on overlaps. Required after any change to tiles, words or font sizes (skill `tile-check`) |
-| `pnpm gallery` | PNG gallery of all tiles in `out/gallery/<comfortable\|compact>/` (144 and 72 px), overview `out/gallery/index.html` |
+| `pnpm tiles:measure` | Measures every tile text and symbol in both variants with resvg; fails outside the safe area [10, 134] px, below 18 px, or on overlaps. It measures every touch strip sample too, against x [10, 190] y [10, 90] and 12 px. Required after any change to tiles, strips, words or font sizes (skill `tile-check`) |
+| `pnpm gallery` | PNG gallery of all tiles in `out/gallery/<comfortable\|compact>/` (144 and 72 px) and of all touch strips in `out/gallery/strip/` (200 × 100), overview `out/gallery/index.html` |
 | `pnpm deck:render <scenario> --after <ms> [--tz <zone>] [--variant comfortable\|compact]` | Renders a scenario's deck state after `<ms>` to `out/deck/<name>.html`; also shows breathing phases |
 
 ## Without a Stream Deck
@@ -36,8 +36,17 @@ All commands run from the repo root, in the Linux environment that holds the rep
 |---|---|
 | `pnpm --filter @vibetribe/reporter build` | Bundles the reporter to `packages/reporter/dist/reporter.mjs` (one file, `node:` imports only) |
 | `pnpm hub:build` | Bundles the hub to `packages/hub/dist/hub.mjs` |
-| `pnpm plugin:build` | Bundles the plugin to `packages/plugin/dev.h2k.vibetribe.sdPlugin/bin/plugin.js` and generates the bundled profiles `profiles/VibeTribe.streamDeckProfile` and `profiles/VibeTribe Pipelines.streamDeckProfile` (git-ignored, `scripts/bundled-profile.ts`) |
+| `pnpm plugin:build` | Bundles the plugin to `packages/plugin/dev.h2k.vibetribe.sdPlugin/bin/plugin.js` and generates the bundled profiles `profiles/VibeTribe.streamDeckProfile`, `profiles/VibeTribe Pipelines.streamDeckProfile` and `profiles/VibeTribe Plus.streamDeckProfile` (git-ignored, `scripts/bundled-profile.ts`) |
 | `pnpm plugin:pack` | Builds, runs `streamdeck validate`, packs to `dist/dev.h2k.vibetribe.streamDeckPlugin` and writes Maker Console media to `dist/marketplace/`; with DejaVu Sans installed it also refreshes `docs/readme/setup.png`. The thumbnail and `gallery-1-deck` need the official MK.2 image (`VIBETRIBE_DEVICE_IMAGE`, default `assets-local/mk2-front.png`); without it the command still packs and names what it skipped |
+
+## Stream Deck +
+
+The Stream Deck + has 8 keys, 4 dials and a touch strip of 4 segments, 200 × 100 px each (spec `docs/superpowers/specs/2026-12-17-stream-deck-plus-design.md`, ADR 0017). The live key opens the bundled profile `VibeTribe Plus`: Back, Inbox and six slots on the keys; dial 1 free (sessions dial to come), dial 2 Limits (`limits-dial`), dial 3 Extra Usage, dial 4 Status.
+
+- A dial's image goes to its strip segment: `render` draws it (`renderStrip`), the deck sends it through `DeckSurface.setStrip`, which the SDK adapter turns into `setFeedback({ canvas })` on the layout `layouts/strip.json` (one pixmap over the whole segment). Strips go through the same frame scheduler as key images (10 per second in total).
+- Pushing a dial or tapping its strip is a short press, holding the dial for 600 ms or a held touch a long one; turning does nothing. Limits reloads, Extra opens the usage page (or sign-in), Status lists all sources for 5 s and opens `/debug` on a long press.
+- Check without the device: `pnpm vitest run packages/render/test/strip.test.ts packages/plugin/test/deck-strips.test.ts`, `pnpm tiles:measure` and `pnpm gallery` (look at `out/gallery/strip/*.png`). On the device: build, deploy with consent, restart the app, press the live key.
+- `/debug/keys` lists dials like keys (their `row` is 0, their `column` the dial index), so a dial shows at the place of the key in the top row.
 
 ## On the real machine (consent)
 
