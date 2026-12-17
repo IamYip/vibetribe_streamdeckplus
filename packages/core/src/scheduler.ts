@@ -1,9 +1,17 @@
 /**
  * Lower sends first. Pipeline keys (GitLab) always use `pipeline`, breathing included: they get
  * only what Claude's frames leave (spec §9 Bildbudget). New content on a pipeline key is sent as
- * `clock` by the Deck, so it is not held back by the pipeline cap.
+ * `clock` by the Deck, so it is not held back by the pipeline cap. `marquee`: a frame whose only
+ * change is a scrolling title's step; it never uses the budget, only its own allowance.
  */
-export const FRAME_PRIORITY = { state: 0, breathe: 1, clock: 2, working: 3, pipeline: 4 } as const;
+export const FRAME_PRIORITY = {
+  state: 0,
+  breathe: 1,
+  clock: 2,
+  working: 3,
+  pipeline: 4,
+  marquee: 5,
+} as const;
 export type FramePriority = (typeof FRAME_PRIORITY)[keyof typeof FRAME_PRIORITY];
 export type SendImage = (context: string, image: string) => void;
 
@@ -17,6 +25,8 @@ interface PendingFrame {
  * Plugin-wide setImage budget (Elgato guideline: max 10 per second).
  * `send` must not throw; adapters catch and log (spec §3.1). If it does throw anyway, the frame
  * stays pending and is not counted as sent.
+ * Marquee frames are outside the budget: they go last, at most `marqueePerSecond` per rolling
+ * second (default 0: never), and are dropped while a state or breath frame still waits.
  */
 export class FrameScheduler {
   readonly #send: SendImage;
@@ -26,13 +36,16 @@ export class FrameScheduler {
   #sentAt: number[] = [];
   #lowSentAt: number[] = [];
   #pipelineSentAt: number[] = [];
+  #marqueeSentAt: number[] = [];
+  readonly #marqueeMax: number;
   #seq = 0;
   #reserve = 0;
   #pipelineCap = Number.POSITIVE_INFINITY;
 
-  constructor(send: SendImage, maxPerSecond = 10) {
+  constructor(send: SendImage, maxPerSecond = 10, marqueePerSecond = 0) {
     this.#send = send;
     this.#max = maxPerSecond;
+    this.#marqueeMax = marqueePerSecond;
   }
 
   get pendingCount(): number {
@@ -79,11 +92,21 @@ export class FrameScheduler {
     this.#sentAt = this.#sentAt.filter(recent);
     this.#lowSentAt = this.#lowSentAt.filter(recent);
     this.#pipelineSentAt = this.#pipelineSentAt.filter(recent);
-    let used = this.#sentAt.length;
-    if (used >= this.#max) return 0;
+    this.#marqueeSentAt = this.#marqueeSentAt.filter(recent);
     const queue = [...this.#pending.entries()].sort(
       (a, b) => a[1].priority - b[1].priority || a[1].seq - b[1].seq,
     );
+    const isMarquee = ([, f]: [string, PendingFrame]) => f.priority === FRAME_PRIORITY.marquee;
+    const sent = this.#flushBudget(
+      queue.filter((e) => !isMarquee(e)),
+      now,
+    );
+    return sent + this.#flushMarquee(queue.filter(isMarquee), now);
+  }
+
+  #flushBudget(queue: [string, PendingFrame][], now: number): number {
+    let used = this.#sentAt.length;
+    if (used >= this.#max) return 0;
     let sent = 0;
     for (const [context, frame] of queue) {
       if (used >= this.#max) break;
@@ -98,6 +121,25 @@ export class FrameScheduler {
       if (low) this.#lowSentAt.push(now);
       if (pipeline) this.#pipelineSentAt.push(now);
       used += 1;
+      sent += 1;
+    }
+    return sent;
+  }
+
+  /** Marquee frames from their own allowance; all dropped while a state or breath frame waits. */
+  #flushMarquee(queue: [string, PendingFrame][], now: number): number {
+    const backedUp = [...this.#pending.values()].some((f) => f.priority < FRAME_PRIORITY.clock);
+    let sent = 0;
+    for (const [context, frame] of queue) {
+      if (backedUp) {
+        this.#pending.delete(context);
+        continue;
+      }
+      if (this.#marqueeSentAt.length >= this.#marqueeMax) break;
+      this.#send(context, frame.image);
+      this.#pending.delete(context);
+      this.#lastSent.set(context, frame.image);
+      this.#marqueeSentAt.push(now);
       sent += 1;
     }
     return sent;
