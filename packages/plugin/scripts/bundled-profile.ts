@@ -33,20 +33,29 @@ export const PIPELINES_LAYOUT: Layout = [
   ["pipeline", "pipeline", "pipeline", "pipeline", "pipeline"],
 ];
 
-/** The Stream Deck + keys (spec Stream Deck + §4); its dials stay empty for now. */
+/** The Stream Deck + keys (spec Stream Deck + §4). */
 export const PLUS_LAYOUT: Layout = [
   ["back", "inbox", "slot", "slot"],
   ["slot", "slot", "slot", "slot"],
 ];
 
-/** A device a profile is made for: its model and the controllers each page lists. */
+/** The Stream Deck + dials from the left; null leaves a dial free. */
+export const PLUS_DIALS: readonly (KeyRole | null)[] = [null, "limitsDial", "extra", "status"];
+
+/** A device a profile is made for: its model, the controllers each page lists, its dials. */
 interface Device {
   model: string;
   controllers: readonly ("Keypad" | "Encoder")[];
   keys: number;
+  dials: readonly (KeyRole | null)[];
 }
-const MK2: Device = { model: MK2_MODEL, controllers: ["Keypad"], keys: 15 };
-const PLUS: Device = { model: PLUS_MODEL, controllers: ["Keypad", "Encoder"], keys: 8 };
+const MK2: Device = { model: MK2_MODEL, controllers: ["Keypad"], keys: 15, dials: [] };
+const PLUS: Device = {
+  model: PLUS_MODEL,
+  controllers: ["Keypad", "Encoder"],
+  keys: 8,
+  dials: PLUS_DIALS,
+};
 
 /** The manifest `Profiles` entries the build writes; `seed` keeps each profile's ids apart. */
 export const BUNDLED_PROFILES: readonly {
@@ -82,41 +91,54 @@ function idOf(seed: string, prefix = ""): string {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-5${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
 }
 
-/** A page manifest; only the keypad holds actions, every other controller is empty. */
-const page = (device: Device, actions: Record<string, unknown> | null) => ({
+type Actions = Record<string, unknown>;
+
+/** A page manifest: the keypad and the dials hold their actions; null on an empty page. */
+const page = (device: Device, content: { keys: Actions; dials: Actions } | null) => ({
   Controllers: device.controllers.map((Type) => ({
-    Actions: Type === "Keypad" ? actions : null,
+    Actions: content === null ? null : Type === "Keypad" ? content.keys : content.dials,
     Type,
   })),
   Icon: "",
   Name: "",
 });
 
-function actions(
-  manifest: PluginManifest,
-  layout: Layout,
-  prefix: string,
-): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
+/** One action entry as Stream Deck exports it; `seed` keeps its id stable. */
+function entry(manifest: PluginManifest, key: KeyRole | "back", seed: string): unknown {
+  const uuid = ACTION_UUIDS[key === "back" ? "home" : key];
+  const name = manifest.Actions.find((a) => a.UUID === uuid)?.Name;
+  if (!name) throw new Error(`${uuid} is not in the manifest`);
+  return {
+    ActionID: seed,
+    LinkedTitle: true,
+    Name: name,
+    Plugin: { Name: manifest.Name, UUID: PLUGIN_UUID, Version: manifest.Version },
+    Resources: null,
+    Settings: key === "back" ? { back: true } : {},
+    State: 0,
+    States: [{}],
+    UUID: uuid,
+  };
+}
+
+function actions(manifest: PluginManifest, layout: Layout, prefix: string): Actions {
+  const out: Actions = {};
   for (const [row, keys] of layout.entries())
     for (const [column, key] of keys.entries()) {
       const place = `${column},${row}`;
-      const back = key === "back";
-      const uuid = ACTION_UUIDS[key === "back" ? "home" : key];
-      const name = manifest.Actions.find((a) => a.UUID === uuid)?.Name;
-      if (!name) throw new Error(`${uuid} is not in the manifest`);
-      out[place] = {
-        ActionID: idOf(`key-${place}`, prefix),
-        LinkedTitle: true,
-        Name: name,
-        Plugin: { Name: manifest.Name, UUID: PLUGIN_UUID, Version: manifest.Version },
-        Resources: null,
-        Settings: back ? { back: true } : {},
-        State: 0,
-        States: [{}],
-        UUID: uuid,
-      };
+      out[place] = entry(manifest, key, idOf(`key-${place}`, prefix));
     }
+  return out;
+}
+
+/** Dials sit in row 0, the column is the dial's index; a free dial has no entry. */
+function dialActions(manifest: PluginManifest, dials: Device["dials"], prefix: string): Actions {
+  const out: Actions = {};
+  for (const [column, role] of dials.entries()) {
+    if (role === null) continue;
+    const place = `${column},0`;
+    out[place] = entry(manifest, role, idOf(`dial-${place}`, prefix));
+  }
   return out;
 }
 
@@ -136,12 +158,12 @@ export function bundledProfileEntries(
   const root = `Profiles/${idOf("profile", seed).toUpperCase()}.sdProfile`;
   const defaultPage = idOf("default-page", seed);
   const contentPage = idOf("content-page", seed);
-  const pageEntries = (id: string, actionsOfPage: Record<string, unknown> | null): ZipEntry[] => {
+  const pageEntries = (id: string, content: Parameters<typeof page>[1]): ZipEntry[] => {
     const dir = `${root}/Profiles/${id.toUpperCase()}`;
     return [
       { name: `${dir}/` },
       { name: `${dir}/Images/` },
-      { name: `${dir}/manifest.json`, data: json(page(device, actionsOfPage)) },
+      { name: `${dir}/manifest.json`, data: json(page(device, content)) },
     ];
   };
   return [
@@ -170,7 +192,10 @@ export function bundledProfileEntries(
     },
     { name: `${root}/Profiles/` },
     ...pageEntries(defaultPage, null),
-    ...pageEntries(contentPage, actions(manifest, layout, seed)),
+    ...pageEntries(contentPage, {
+      keys: actions(manifest, layout, seed),
+      dials: dialActions(manifest, device.dials, seed),
+    }),
   ];
 }
 
@@ -249,6 +274,9 @@ function validate(entries: readonly ZipEntry[], device: Device): void {
     );
   const count = Object.keys(content.Controllers[0]?.Actions ?? {}).length;
   if (count !== device.keys) throw new Error(`profile has ${count} keys, not ${device.keys}`);
+  const dials = Object.keys(content.Controllers[1]?.Actions ?? {}).length;
+  const wanted = device.dials.filter((d) => d !== null).length;
+  if (dials !== wanted) throw new Error(`profile has ${dials} dials, not ${wanted}`);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
