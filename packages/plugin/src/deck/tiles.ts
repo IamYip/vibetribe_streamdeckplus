@@ -29,7 +29,7 @@ import {
   type Tile,
   waitSeconds,
 } from "@vibetribe/render";
-import { BUNDLED_PROFILE, BUNDLED_PROFILE_DEVICE_TYPE } from "../ids";
+import { PROFILES_BY_DEVICE, type ProfileKind } from "../ids";
 import type { KeyPlacement } from "./keys";
 import type { DeckCommand, PressKind } from "./press";
 import { GITLAB_STALE_MS, gitlabHealth, gitlabNeedsToken, homeHealth, statusTile } from "./status";
@@ -211,18 +211,20 @@ export function breathingHomes(
 /** A short press on a home key: back, into the bundled profile, or none exists for this device. */
 export function homeKeyPress(key: KeyPlacement): DeckCommand {
   if (key.back) return { type: "switch_profile", keyId: key.id, device: key.device };
-  return profileKeyPress(key, BUNDLED_PROFILE);
+  return profileKeyPress(key, "main");
 }
 
 /**
- * Into a bundled profile (home key: VibeTribe, pipeline live key: VibeTribe Pipelines), or none
- * exists for this device: both profiles are made for the 15-key Stream Deck only.
+ * Into the bundled profile of this kind for the key's device type (home key: main, pipeline live
+ * key: pipelines), or none exists for this device.
  */
-export function profileKeyPress(key: KeyPlacement, profile: string): DeckCommand {
+export function profileKeyPress(key: KeyPlacement, kind: ProfileKind): DeckCommand {
   const target = { keyId: key.id, device: key.device };
-  return key.deviceType === BUNDLED_PROFILE_DEVICE_TYPE
-    ? { type: "switch_profile", ...target, profile }
-    : { type: "no_profile", ...target };
+  const profile =
+    key.deviceType === undefined ? undefined : PROFILES_BY_DEVICE[key.deviceType]?.[kind];
+  return profile === undefined
+    ? { type: "no_profile", ...target }
+    : { type: "switch_profile", ...target, profile };
 }
 
 /**

@@ -9,7 +9,7 @@ import type { HookEnvelope } from "@vibetribe/protocol";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { pollNowLine, type RunningVibeTribe, startVibeTribe } from "../src/compose";
 import { defaultMk2Layout } from "../src/deck/keys";
-import { BUNDLED_PROFILE, BUNDLED_PROFILE_DEVICE_TYPE } from "../src/ids";
+import { BUNDLED_PROFILE, DEVICE_TYPE } from "../src/ids";
 import { MemorySurface } from "../src/memory-surface";
 import { svgFromDataUrl } from "./helpers";
 
@@ -69,7 +69,7 @@ describe("home key", () => {
   it("switches to the bundled profile and back through the surface", async () => {
     const surface = new MemorySurface();
     const running = await start([], surface);
-    running.keyAppeared({ ...key, id: "open", deviceType: BUNDLED_PROFILE_DEVICE_TYPE });
+    running.keyAppeared({ ...key, id: "open", deviceType: DEVICE_TYPE.streamDeck });
     running.keyAppeared({ ...key, id: "back", column: 1, back: true });
     running.press("open", "short");
     running.press("back", "short");
@@ -94,7 +94,7 @@ describe("home key", () => {
     const surface = new MemorySurface();
     const lines: string[] = [];
     const running = await start(lines, surface);
-    running.keyAppeared({ ...key, id: "open", deviceType: 7 });
+    running.keyAppeared({ ...key, id: "open", deviceType: 1 });
     running.press("open", "short");
     expect(surface.switches).toEqual([]);
     expect(surface.alerts).toEqual(["open"]);

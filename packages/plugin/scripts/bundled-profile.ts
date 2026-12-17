@@ -10,10 +10,16 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { crc32, deflateRawSync } from "node:zlib";
 import type { KeyRole } from "../src/deck/keys";
-import { ACTION_UUIDS, BUNDLED_PROFILE, PIPELINES_PROFILE, PLUGIN_UUID } from "../src/ids";
-import { checkPage, checkProfile, MK2_MODEL } from "./profile-layout";
+import {
+  ACTION_UUIDS,
+  BUNDLED_PROFILE,
+  PIPELINES_PROFILE,
+  PLUGIN_UUID,
+  PLUS_PROFILE,
+} from "../src/ids";
+import { MK2_MODEL, PLUS_MODEL } from "./profile-layout";
 
-/** The MK.2 keys by row; `back` is a home key with the instance setting that leads back. */
+/** Keys by row; `back` is a home key with the instance setting that leads back. */
 type Layout = readonly (readonly (KeyRole | "back")[])[];
 const LAYOUT: Layout = [
   ["back", "inbox", "limit5h", "limitWeek", "extra"],
@@ -27,10 +33,31 @@ export const PIPELINES_LAYOUT: Layout = [
   ["pipeline", "pipeline", "pipeline", "pipeline", "pipeline"],
 ];
 
+/** The Stream Deck + keys (spec Stream Deck + §4); its dials stay empty for now. */
+export const PLUS_LAYOUT: Layout = [
+  ["back", "inbox", "slot", "slot"],
+  ["slot", "slot", "slot", "slot"],
+];
+
+/** A device a profile is made for: its model and the controllers each page lists. */
+interface Device {
+  model: string;
+  controllers: readonly ("Keypad" | "Encoder")[];
+  keys: number;
+}
+const MK2: Device = { model: MK2_MODEL, controllers: ["Keypad"], keys: 15 };
+const PLUS: Device = { model: PLUS_MODEL, controllers: ["Keypad", "Encoder"], keys: 8 };
+
 /** The manifest `Profiles` entries the build writes; `seed` keeps each profile's ids apart. */
-export const BUNDLED_PROFILES: readonly { entry: string; layout: Layout; seed: string }[] = [
-  { entry: BUNDLED_PROFILE, layout: LAYOUT, seed: "" },
-  { entry: PIPELINES_PROFILE, layout: PIPELINES_LAYOUT, seed: "pipelines-" },
+export const BUNDLED_PROFILES: readonly {
+  entry: string;
+  layout: Layout;
+  seed: string;
+  device: Device;
+}[] = [
+  { entry: BUNDLED_PROFILE, layout: LAYOUT, seed: "", device: MK2 },
+  { entry: PIPELINES_PROFILE, layout: PIPELINES_LAYOUT, seed: "pipelines-", device: MK2 },
+  { entry: PLUS_PROFILE, layout: PLUS_LAYOUT, seed: "plus-", device: PLUS },
 ];
 const NO_PAGE = "00000000-0000-0000-0000-000000000000";
 /** The oldest app the manifest allows (`Software.MinimumVersion`). */
@@ -55,8 +82,12 @@ function idOf(seed: string, prefix = ""): string {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-5${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
 }
 
-const page = (actions: Record<string, unknown> | null) => ({
-  Controllers: [{ Actions: actions, Type: "Keypad" }],
+/** A page manifest; only the keypad holds actions, every other controller is empty. */
+const page = (device: Device, actions: Record<string, unknown> | null) => ({
+  Controllers: device.controllers.map((Type) => ({
+    Actions: Type === "Keypad" ? actions : null,
+    Type,
+  })),
   Icon: "",
   Name: "",
 });
@@ -98,7 +129,7 @@ export function bundledProfileEntries(
 ): ZipEntry[] {
   const spec = BUNDLED_PROFILES.find((p) => p.entry === entry);
   if (!spec) throw new Error(`${entry} is not a bundled profile`);
-  const { seed, layout } = spec;
+  const { seed, layout, device } = spec;
   // The first profile keeps the plugin's name; the others append what follows "VibeTribe" in the entry.
   const suffix = entry.slice(BUNDLED_PROFILE.length);
   const name = `${manifest.Name}${suffix}`;
@@ -110,7 +141,7 @@ export function bundledProfileEntries(
     return [
       { name: `${dir}/` },
       { name: `${dir}/Images/` },
-      { name: `${dir}/manifest.json`, data: json(page(actionsOfPage)) },
+      { name: `${dir}/manifest.json`, data: json(page(device, actionsOfPage)) },
     ];
   };
   return [
@@ -118,7 +149,7 @@ export function bundledProfileEntries(
       name: "package.json",
       data: json({
         AppVersion: APP_VERSION,
-        DeviceModel: MK2_MODEL,
+        DeviceModel: device.model,
         DeviceSettings: null,
         FormatVersion: 1,
         OSType: "Windows",
@@ -131,7 +162,7 @@ export function bundledProfileEntries(
     {
       name: `${root}/manifest.json`,
       data: json({
-        Device: { Model: MK2_MODEL, UUID: idOf("device", seed) },
+        Device: { Model: device.model, UUID: idOf("device", seed) },
         Name: name,
         Pages: { Current: NO_PAGE, Default: defaultPage, Pages: [contentPage] },
         Version: "3.0",
@@ -197,21 +228,27 @@ export function writeBundledProfile(pluginDir: string, manifest: PluginManifest)
   });
 }
 
-/** Throws unless the entries read as an MK.2 profile with one 15-key content page. */
-function validate(entries: readonly ZipEntry[]): void {
+/** Throws unless the entries read as a profile for `device` with one full content page. */
+function validate(entries: readonly ZipEntry[], device: Device): void {
   const json = (n: string) => JSON.parse(entries.find((e) => e.name === n)?.data?.toString() ?? "");
   const manifestName = entries.find((e) =>
     /^Profiles\/[^/]+\.sdProfile\/manifest\.json$/.test(e.name),
   );
   if (!manifestName) throw new Error("profile manifest missing");
-  const { pages } = checkProfile(json(manifestName.name), "profile");
+  const profile = json(manifestName.name);
+  if (profile.Device?.Model !== device.model)
+    throw new Error(`profile is for ${profile.Device?.Model}, not ${device.model}`);
   const root = manifestName.name.replace("/manifest.json", "");
-  const page = checkPage(
-    json(`${root}/Profiles/${(pages[0] ?? "").toUpperCase()}/manifest.json`),
-    "content",
+  const content = json(
+    `${root}/Profiles/${String(profile.Pages?.Pages?.[0]).toUpperCase()}/manifest.json`,
   );
-  const count = Object.keys(page.Controllers[0]?.Actions ?? {}).length;
-  if (count !== 15) throw new Error(`profile has ${count} keys, not 15`);
+  const types = content.Controllers.map((c: { Type: string }) => c.Type);
+  if (types.join() !== device.controllers.join())
+    throw new Error(
+      `content page has controllers ${types.join()}, not ${device.controllers.join()}`,
+    );
+  const count = Object.keys(content.Controllers[0]?.Actions ?? {}).length;
+  if (count !== device.keys) throw new Error(`profile has ${count} keys, not ${device.keys}`);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
@@ -224,7 +261,8 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   for (const { entry } of BUNDLED_PROFILES)
     if (!manifest.Profiles.some((p) => p.Name === entry))
       throw new Error(`manifest.json has no Profiles entry ${entry}`);
-  for (const { entry } of BUNDLED_PROFILES) validate(bundledProfileEntries(manifest, entry));
+  for (const { entry, device } of BUNDLED_PROFILES)
+    validate(bundledProfileEntries(manifest, entry), device);
   for (const path of writeBundledProfile(dir, manifest)) process.stdout.write(`${path}\n`);
   process.stdout.write(`validated ${BUNDLED_PROFILES.length} bundled profiles\n`);
 }
